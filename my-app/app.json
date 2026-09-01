@@ -1,0 +1,54 @@
+{
+  "expo": {
+    "name": "Grid Maker",
+    "slug": "my-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#ffffff",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.gridmaker.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#0b7a4b",
+        "foregroundImage": "./assets/android-icon-foreground.png"
+      },
+      "blockedPermissions": [
+        "android.permission.READ_MEDIA_AUDIO",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-asset",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#ffffff",
+          "dark": {
+            "backgroundColor": "#14180f"
+          }
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Grid Maker needs access to save your edited photos.",
+          "savePhotosPermission": "Grid Maker needs access to save photos to your gallery.",
+          "isAccessMediaLocationEnabled": false,
+          "granularPermissions": ["photo"]
+        }
+      ]
+    ]
+  }
+}

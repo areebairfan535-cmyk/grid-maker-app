@@ -1,0 +1,1367 @@
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#f5f3ec" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#14180f" media="(prefers-color-scheme: dark)" />
+<title>Grid Maker</title>
+<style>
+  :root {
+    /* ---- Forest & Sand (light) ---- */
+    --bg: #ffffff;             /* pure white so the jewel tones pop */
+    --card: #ffffff;
+    --stage: #f6f8f6;          /* editor canvas backdrop */
+    --soft: #f1f4f1;           /* subtle fills: chips, ghost buttons */
+    --soft-2: #e3e8e3;         /* pressed state of soft fills */
+    --text: #0e1a12;
+    --muted: #5c6a60;
+    --line: #e7eae7;
+    --line-2: #c8cfc9;         /* dashed borders, stronger dividers */
+    --accent: #0b7a4b;
+    --accent-2: #045c37;
+    --on-accent: #ffffff;
+    --shadow: rgba(12, 32, 20, .16);
+    --radius: 16px;
+    --header-h: 56px;
+    --tabbar-h: 58px;
+    /* WebView me status bar ke neeche jagah — kam se kam 40px taake header chipke na */
+    --safe-top: max(env(safe-area-inset-top, 0px), 40px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      /* ---- Forest & Sand (dark) ---- */
+      --bg: #14180f;
+      --card: #1d2318;
+      --stage: #10140c;
+      --soft: #29301f;
+      --soft-2: #343d28;
+      --text: #ecefe4;
+      --muted: #99a189;
+      --line: #2e3623;
+      --line-2: #414c33;
+      --accent: #3fbf78;
+      --accent-2: #2b9a5c;
+      --on-accent: #0d1409;
+      --shadow: rgba(0, 0, 0, .45);
+    }
+    /* the crop dimmer is white-on-light by default — flip it on dark */
+    .gm-box { box-shadow: 0 0 0 9999px rgba(0,0,0,0.55) !important; outline-color: rgba(255,255,255,.85); }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  img { -webkit-user-drag: none; user-select: none; }
+
+  /* ---------- App shell ---------- */
+  #app { height: 100%; display: flex; flex-direction: column; }
+
+  .topbar {
+    height: calc(var(--header-h) + var(--safe-top));
+    padding-top: var(--safe-top);
+    display: flex; align-items: center; gap: 6px;
+    padding-left: 8px; padding-right: 8px;
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+    position: relative; z-index: 20;
+    flex: 0 0 auto;
+  }
+  .icon-btn {
+    width: 40px; height: 40px; border: none; background: transparent;
+    border-radius: 12px; display: grid; place-items: center; cursor: pointer;
+    color: var(--text); flex: 0 0 auto;
+  }
+  .icon-btn:active { background: var(--soft); }
+  .icon-btn svg { width: 22px; height: 22px; }
+  .topbar .title { font-size: 19px; font-weight: 700; flex: 1 1 auto; margin-left: 8px; letter-spacing: -0.01em; }
+  .topbar .right { display: flex; align-items: center; gap: 2px; }
+  .badge-btn { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; cursor: pointer; border: none; }
+  .badge-btn svg { width: 22px; height: 22px; }
+  .badge-ig { border: 1.5px solid; border-image: linear-gradient(135deg,#feda75,#d62976 45%,#962fbf 80%,#4f5bd5) 1; background: var(--card); color:#d62976; }
+  .badge-premium { background: linear-gradient(135deg,#fff3c4,#ffd86b); color:#a06a00; }
+  .badge-share { background:var(--soft); color:var(--text); }
+
+  /* ---------- Views ---------- */
+  .views { flex: 1 1 auto; position: relative; overflow: hidden; }
+  .view {
+    position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding-bottom: calc(20px + var(--safe-bottom));
+    transform: translateX(100%); transition: transform .28s cubic-bezier(.4,0,.2,1);
+    background: var(--bg); visibility: hidden;
+  }
+  .view.home { transform: translateX(-30%); }
+  .view.active { transform: translateX(0); visibility: visible; }
+  .view.behind { transform: translateX(-30%); visibility: visible; }
+
+  /* ---------- Home ---------- */
+  .promo {
+    margin: 16px; background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, var(--card)), color-mix(in srgb, #7b2ecc 16%, var(--card)));
+    border: 1px solid var(--line); border-radius: 18px; padding: 18px 18px 20px;
+    position: relative; overflow: hidden;
+  }
+  .promo h3 { margin: 0 0 6px; font-size: 17px; }
+  .promo p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+  .promo .emoji { position:absolute; right:14px; top:12px; font-size:34px; opacity:.9; }
+
+  .grid-menu { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 4px 16px 16px; }
+  .tile {
+    border: none; border-radius: 16px; padding: 22px 18px; cursor: pointer;
+    display: flex; align-items: center; gap: 14px; color: #fff; position: relative; overflow: hidden;
+    box-shadow: 0 8px 20px var(--shadow); transition: transform .12s;
+    text-align: left;
+  }
+  .tile:active { transform: scale(.97); }
+  .tile .ic { width: 30px; height: 30px; flex:0 0 auto; }
+  .tile .ic svg { width: 30px; height: 30px; }
+  .tile .lbl { font-size: 17px; font-weight: 700; }
+  .tile::after { content:""; position:absolute; right:-20px; bottom:-24px; width:90px; height:90px; border-radius:50%; background:rgba(255,255,255,.13); }
+  /* deep jewel tones — rich, not dull, and they pop on pure white */
+  .t-grid   { background: linear-gradient(135deg,#0d9463,#045c37); }
+  .t-pano   { background: linear-gradient(135deg,#e08a00,#a35400); }
+  .t-square { background: linear-gradient(135deg,#d92552,#8a0f34); }
+  .t-collage{ background: linear-gradient(135deg,#1287a6,#065265); }
+  .t-filter { background: linear-gradient(135deg,#7b2ecc,#46117f); }
+  .t-follow { background: linear-gradient(135deg,#e0457e,#96114f); }
+
+  /* ---------- Feature screens ---------- */
+  .screen-pad { padding: 16px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 3px var(--shadow);
+  }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 0 0 14px; font-weight: 700; }
+
+  .drop {
+    border: 2px dashed var(--line-2); border-radius: 14px; padding: 40px 20px; text-align: center;
+    cursor: pointer; transition: border-color .2s, background .2s; background: var(--soft);
+  }
+  .drop:active, .drop.drag { border-color: var(--accent); background: var(--soft-2); }
+  .drop .big { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+  .drop .small { color: var(--muted); font-size: 12.5px; }
+  .drop svg { width: 38px; height: 38px; opacity: .8; margin-bottom: 10px; color: var(--accent); }
+  input[type=file] { display: none; }
+
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .preset {
+    border: 1px solid var(--line); background: var(--soft); color: var(--text);
+    border-radius: 10px; padding: 8px 14px; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .preset.active { background: var(--accent); border-color: transparent; color: #fff; }
+
+  .customs { display: flex; gap: 22px; flex-wrap: wrap; align-items: center; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .stepper { display:flex; align-items:center; gap: 10px; }
+  .stepper button { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line); background: var(--soft); color: var(--text); font-size: 20px; cursor: pointer; }
+  .stepper .val { min-width: 30px; text-align: center; font-size: 18px; font-weight: 700; }
+
+  .preview-box { position: relative; border-radius: 12px; overflow: hidden; background: #000; }
+  .preview-box img { display: block; width: 100%; }
+  .grid-overlay { position: absolute; inset: 0; display: grid; pointer-events: none; }
+  .grid-overlay .gcell { border: 1px solid rgba(255,255,255,.6); box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }
+
+  .tiles { display: grid; gap: 5px; margin-top: 14px; }
+  .tthumb { position: relative; border-radius: 6px; overflow: hidden; background: #000; }
+  .tthumb img { display: block; width: 100%; }
+  .tthumb .b { position: absolute; top: 3px; left: 3px; background: rgba(0,0,0,.7); color: #fff; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 5px; }
+  /* tap a single tile to save just that one */
+  .tthumb { cursor: pointer; }
+  .tthumb .dl {
+    position: absolute; right: 4px; bottom: 4px; width: 26px; height: 26px; border-radius: 50%;
+    background: rgba(0,0,0,.62); color: #fff; display: grid; place-items: center; border: none; cursor: pointer;
+  }
+  .tthumb .dl svg { width: 15px; height: 15px; }
+  .tthumb:active .dl { background: var(--accent); }
+  .tthumb.saved .dl { background: var(--accent); }
+
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn { border: none; border-radius: 12px; padding: 14px 20px; font-size: 15px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content:center; gap: 8px; flex: 1 1 auto; }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary { color: var(--on-accent); background: linear-gradient(135deg,var(--accent),var(--accent-2)); }
+  .btn-ghost { background: var(--soft); color: var(--text); }
+  .btn:disabled { opacity: .45; }
+
+  .hint { color: var(--muted); font-size: 12.5px; line-height: 1.6; margin: 12px 4px 0; }
+  .hint b { color: var(--text); }
+
+  .center-msg { text-align:center; padding: 60px 24px; color: var(--muted); }
+  .center-msg .big-emoji { font-size: 46px; margin-bottom: 14px; }
+  .center-msg h3 { color: var(--text); margin: 0 0 8px; font-size: 18px; }
+
+  /* ---------- Grid Maker editor ---------- */
+  .gm-editor { display: flex; flex-direction: column; height: 100%; }
+  .gm-stage { flex: 1 1 auto; display: grid; place-items: center; background: var(--stage); padding: 16px; overflow: hidden; min-height: 240px; }
+  .gm-imgwrap { position: relative; line-height: 0; touch-action: none; }
+  .gm-img { display: block; max-width: 100%; max-height: 100%; user-select: none; pointer-events: none; }
+  .gm-box {
+    position: absolute; box-sizing: border-box; cursor: move;
+    box-shadow: 0 0 0 9999px rgba(255,255,255,0.62);
+    outline: 1px solid rgba(255,255,255,.9);
+  }
+  .gm-box.dark-dim { box-shadow: 0 0 0 9999px rgba(0,0,0,0.45); }
+  .gm-gridlines { position: absolute; inset: 0; display: grid; pointer-events: none; }
+  .gm-gridlines .gc { border: 1px solid rgba(255,255,255,.9); box-shadow: inset 0 0 0 1px rgba(0,0,0,.15); }
+  .gm-handle {
+    position: absolute; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--accent); border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35);
+    transform: translate(-50%,-50%); touch-action: none; z-index: 3;
+  }
+  .gm-handle.tl { left: 0; top: 0; } .gm-handle.tr { left: 100%; top: 0; }
+  .gm-handle.bl { left: 0; top: 100%; } .gm-handle.br { left: 100%; top: 100%; }
+
+  .gm-toolbar { flex: 0 0 auto; background: var(--card); border-top: 1px solid var(--line); padding: 12px 14px calc(10px + var(--safe-bottom)); }
+  .gm-row1 { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .gm-tools { display: flex; gap: 10px; }
+  .gm-tbtn { width: 42px; height: 42px; border-radius: 11px; border: none; display: grid; place-items: center; cursor: pointer; background: var(--soft); color: var(--muted); }
+  .gm-tbtn.on { background: var(--accent); color: #fff; }
+  .gm-tbtn svg { width: 20px; height: 20px; }
+  .gm-tbtn:disabled { opacity: .4; }
+
+  .gm-ratios { display: flex; gap: 22px; justify-content: center; margin-bottom: 12px; }
+  .gm-ratio { display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; color: var(--muted); font-size: 12px; font-weight: 600; }
+  .gm-ratio .rico { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--soft); }
+  .gm-ratio .rico svg { width: 18px; height: 18px; }
+  .gm-ratio.active { color: var(--accent); }
+  .gm-ratio.active .rico { background: var(--accent); color: #fff; }
+
+  .gm-sizes { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .gm-sizes::-webkit-scrollbar { display: none; }
+  .chip { flex: 0 0 auto; border: none; background: var(--soft); color: var(--text); border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .chip.active { background: var(--accent); color: #fff; }
+
+  .gm-check { width: 40px; height: 40px; border-radius: 10px; border: none; background: var(--accent); color: var(--on-accent); display: none; place-items: center; cursor: pointer; }
+  .gm-check.show { display: grid; }
+  .gm-check svg { width: 22px; height: 22px; }
+
+  /* results after export */
+  .gm-results { padding: 16px; }
+
+
+  /* ---------- Crop editor ---------- */
+  .cr-wrap { position: relative; line-height: 0; touch-action: none; }
+  .cr-cv { max-width: 100%; max-height: 56vh; display: block; }
+  .cr-box { position: absolute; box-sizing: border-box; box-shadow: 0 0 0 9999px rgba(0,0,0,.45); outline: 1px solid rgba(255,255,255,.9); cursor: move; }
+  .cr-grid { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(3,1fr); pointer-events: none; }
+  .cr-grid div { border: .5px solid rgba(255,255,255,.55); }
+  .cr-h { position: absolute; width: 20px; height: 20px; border: 3px solid #fff; z-index: 3; touch-action: none; }
+  .cr-h.tl { left: -3px; top: -3px; border-right: none; border-bottom: none; }
+  .cr-h.tr { right: -3px; top: -3px; border-left: none; border-bottom: none; }
+  .cr-h.bl { left: -3px; bottom: -3px; border-right: none; border-top: none; }
+  .cr-h.br { right: -3px; bottom: -3px; border-left: none; border-top: none; }
+  .cr-e { position: absolute; z-index: 3; touch-action: none; }
+  .cr-e.t { top: -10px; left: 22%; right: 22%; height: 20px; cursor: ns-resize; }
+  .cr-e.b { bottom: -10px; left: 22%; right: 22%; height: 20px; cursor: ns-resize; }
+  .cr-e.l { left: -10px; top: 22%; bottom: 22%; width: 20px; cursor: ew-resize; }
+  .cr-e.r { right: -10px; top: 22%; bottom: 22%; width: 20px; cursor: ew-resize; }
+  .cr-e::after { content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); background: #fff; border-radius: 3px; box-shadow: 0 0 3px rgba(0,0,0,.4); }
+  .cr-e.t::after, .cr-e.b::after { width: 30px; height: 4px; }
+  .cr-e.l::after, .cr-e.r::after { width: 4px; height: 30px; }
+  .cr-ratios { display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px; scrollbar-width: none; }
+  .cr-ratios::-webkit-scrollbar { display: none; }
+  .cr-ratio { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px 12px; font-size: 12px; color: var(--muted); cursor: pointer; font-weight: 600; }
+  .cr-ratio .rc { width: 30px; height: 30px; border-radius: 7px; display: grid; place-items: center; background: var(--soft); color: var(--muted); }
+  .cr-ratio .rc svg { width: 18px; height: 18px; }
+  .cr-ratio.active { color: var(--accent); }
+  .cr-ratio.active .rc { background: var(--accent); color: #fff; }
+
+  /* ---------- Square Pic editor ---------- */
+  .sq-cv { max-width: 100%; max-height: 100%; display: block; box-shadow: 0 2px 12px rgba(0,0,0,.12); }
+  .sq-panel { flex: 0 0 auto; background: var(--card); border-top: 1px solid var(--line); padding: 14px; display: none; }
+  .sq-panel.show { display: block; }
+  .sq-panel .p-title { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 10px; font-weight: 700; }
+  .sq-panel input[type=range] { width: 100%; accent-color: var(--accent); }
+  .sq-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .sq-tools { flex: 0 0 auto; display: flex; overflow-x: auto; background: var(--card); border-top: 1px solid var(--line); padding: 8px 2px calc(6px + var(--safe-bottom)); scrollbar-width: none; }
+  .sq-tools::-webkit-scrollbar { display: none; }
+  .sq-tool { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px 18px; font-size: 12px; color: var(--muted); cursor: pointer; border-right: 1px solid var(--line); white-space: nowrap; }
+  .sq-tool:last-child { border-right: none; }
+  /* Save stays pinned at the left while the rest of the tools scroll */
+  .sq-tool.save-tool {
+    position: sticky; left: 0; z-index: 2;
+    background: var(--accent); color: var(--on-accent); font-weight: 700;
+    border-right: 1px solid var(--line); box-shadow: 6px 0 10px -6px var(--shadow);
+  }
+  .sq-tool.save-tool:active { background: var(--accent-2); }
+  .sq-tool svg { width: 22px; height: 22px; }
+  .sq-tool.active { color: var(--accent); }
+  .fbtn { border: 1px solid var(--line); background: var(--soft); border-radius: 10px; padding: 9px 14px; font-weight: 700; font-size: 13px; cursor: pointer; color: var(--text); }
+  .fbtn:active { background: var(--soft-2); }
+  .fchip { flex: 0 0 auto; border: 2px solid transparent; border-radius: 10px; overflow: hidden; cursor: pointer; width: 58px; text-align: center; }
+  .fchip canvas, .fchip .fprev { width: 58px; height: 58px; display: block; background: var(--soft); }
+  .fchip .flabel { font-size: 10px; padding: 3px 0; color: var(--muted); }
+  .fchip.active { border-color: var(--accent); }
+  .fchip.active .flabel { color: var(--accent); font-weight: 700; }
+
+  /* Square pic bg swatches */
+  .swatches { display:flex; gap:10px; flex-wrap:wrap; }
+  .sw { width:38px; height:38px; border-radius:10px; cursor:pointer; border:2px solid transparent; }
+  .sw.active { border-color: var(--accent); }
+
+  /* ---------- Settings ---------- */
+  .settings-list { padding: 8px 0; }
+  .settings-section { font-size: 15px; font-weight: 700; color: var(--accent); padding: 18px 20px 8px; }
+  .settings-item { padding: 14px 20px; cursor: pointer; }
+  .settings-item:active { background: var(--soft); }
+  .settings-item .st { font-size: 16px; font-weight: 600; color: var(--text); }
+  .settings-item .ss { font-size: 13.5px; color: var(--muted); margin-top: 3px; }
+  .settings-item + .settings-item { border-top: 1px solid var(--line); }
+  .settings-div { height: 8px; }
+
+  /* ---------- Bottom tab bar ---------- */
+  .tabbar {
+    flex: 0 0 auto; display: none; z-index: 25;
+    background: var(--card); border-top: 1px solid var(--line);
+    padding-bottom: var(--safe-bottom);
+    box-shadow: 0 -2px 14px var(--shadow);
+  }
+  .tabbar.show { display: flex; }
+  .tab {
+    flex: 1 1 0; border: none; background: transparent; cursor: pointer;
+    height: var(--tabbar-h);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    color: var(--muted); font-size: 11.5px; font-weight: 600; letter-spacing: .01em;
+    -webkit-tap-highlight-color: transparent; position: relative;
+  }
+  .tab svg { width: 23px; height: 23px; }
+  .tab:active { background: var(--soft); }
+  .tab.active { color: var(--accent); }
+  .tab.active::before {
+    content: ""; position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 34px; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent);
+  }
+
+  /* ---------- Modal dialog ---------- */
+  .mscrim { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 70; display: none; align-items: center; justify-content: center; padding: 26px; }
+  .mscrim.show { display: flex; }
+  .mdialog { background: var(--card); border-radius: 16px; width: 100%; max-width: 340px; overflow: hidden; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+  .mdialog h3 { margin: 0; padding: 24px 20px 6px; font-size: 21px; font-weight: 700; }
+  .mdialog p { margin: 0; padding: 0 20px 20px; color: var(--muted); font-size: 15px; }
+  .mbtn { padding: 16px; font-size: 16.5px; border-top: 1px solid var(--line); cursor: pointer; color: var(--text); }
+  .mbtn:active { background: var(--soft); }
+  .mbtn.save { color: var(--accent); font-weight: 700; }
+
+  /* ---------- Toast ---------- */
+  .toast { position: fixed; left: 50%; bottom: calc(24px + var(--safe-bottom)); transform: translateX(-50%) translateY(10px); background: var(--text); color: var(--bg); padding: 12px 20px; border-radius: 12px; font-size: 14px; opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; z-index: 60; max-width: 88%; text-align:center; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .hidden { display: none !important; }
+</style>
+
+<div id="app">
+  <!-- Top bar -->
+  <div class="topbar">
+    <button class="icon-btn hidden" id="backBtn" aria-label="Back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <div class="title" id="screenTitle">Grid Maker</div>
+    <div class="right">
+      <button class="badge-btn badge-ig" id="igBtn" aria-label="Instagram">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <button class="badge-btn badge-premium" id="premiumBtn" aria-label="Premium">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 8l4.5 3L12 5l4.5 6L21 8l-1.6 10H4.6L3 8z"/></svg>
+      </button>
+      <button class="badge-btn badge-share" id="shareBtn" aria-label="Share">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg>
+      </button>
+      <button class="gm-check" id="ctxCheck" aria-label="Done">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Views -->
+  <div class="views" id="views">
+
+    <!-- HOME -->
+    <section class="view home active" data-view="home">
+      <div class="promo">
+        <div class="emoji">✨</div>
+        <h3>Welcome to Grid Maker</h3>
+        <p>Make your photos perfect for Instagram — grid, panorama, square, collage and filters. Everything stays private on your phone.</p>
+      </div>
+      <div class="grid-menu">
+        <button class="tile t-grid" data-go="grid">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/></svg></span>
+          <span class="lbl">Grid Maker</span>
+        </button>
+        <button class="tile t-pano" data-go="pano">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M3 6c6-1.5 12-1.5 18 0v12c-6-1.5-12-1.5-18 0V6z"/><line x1="9" y1="4.5" x2="9" y2="19.5"/><line x1="15" y1="4.5" x2="15" y2="19.5"/></svg></span>
+          <span class="lbl">Panorama</span>
+        </button>
+        <button class="tile t-square" data-go="square">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M6 2v4M6 6H2M6 6v12a0 0 0 0 0 0 0h12"/><path d="M18 22v-4M18 18h4M18 18V6a0 0 0 0 0 0 0H6"/></svg></span>
+          <span class="lbl">Square Pic</span>
+        </button>
+        <button class="tile t-collage" data-go="collage">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="12" y1="12" x2="21" y2="12"/></svg></span>
+          <span class="lbl">Collage</span>
+        </button>
+        <button class="tile t-filter" data-go="filter">
+          <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/></svg></span>
+          <span class="lbl">Crop</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- GRID MAKER -->
+    <section class="view" data-view="grid">
+      <!-- Upload (initial) -->
+      <div class="screen-pad" id="gm_upload">
+        <div class="card">
+          <h2>Photo Upload</h2>
+          <div class="drop" data-drop="grid">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <div class="big">Select a photo</div>
+            <div class="small">JPG, PNG, WEBP — everything stays on your device (private)</div>
+          </div>
+          <input type="file" accept="image/*" data-file="grid" />
+        </div>
+      </div>
+
+      <!-- Editor (after image selected) -->
+      <div class="gm-editor hidden" id="gm_editor">
+        <div class="gm-stage" id="gm_stage">
+          <div class="gm-imgwrap" id="gm_wrap">
+            <img class="gm-img" id="gm_img" alt="" />
+            <div class="gm-box" id="gm_box">
+              <div class="gm-gridlines" id="gm_lines"></div>
+              <div class="gm-handle tl" data-h="tl"></div>
+              <div class="gm-handle tr" data-h="tr"></div>
+              <div class="gm-handle bl" data-h="bl"></div>
+              <div class="gm-handle br" data-h="br"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="gm-toolbar">
+          <div class="gm-row1">
+            <div class="gm-tools">
+              <button class="gm-tbtn on" id="gm_eye" title="Grid on/off">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+              <button class="gm-tbtn on" id="gm_filter" title="Dim">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="12" r="7"/><circle cx="15" cy="12" r="7"/></svg>
+              </button>
+            </div>
+            <div class="gm-tools">
+              <button class="gm-tbtn" id="gm_undo" title="Undo" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+              </button>
+              <button class="gm-tbtn" id="gm_redo" title="Redo" disabled>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="gm-ratios" id="gm_ratios">
+            <div class="gm-ratio" data-rw="1" data-rh="1"><span class="rico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.5"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg></span>Square</div>
+            <div class="gm-ratio active" data-rw="3" data-rh="4"><span class="rico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.5"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg></span>3:4</div>
+            <div class="gm-ratio" data-rw="4" data-rh="5"><span class="rico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.5"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg></span>4:5</div>
+          </div>
+
+          <div class="gm-sizes" id="gm_sizes"></div>
+          <div class="actions" style="margin-top:12px">
+            <button class="btn btn-primary" id="gm_savewhole">⬇ Save Photo</button>
+            <button class="btn btn-ghost" id="gm_split">✂ Split into tiles</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Results (after ✓) -->
+      <div class="gm-results hidden" id="gm_results">
+        <div class="card">
+          <h2>Tiles — download & post</h2>
+          <div class="tiles" id="gm_tiles"></div>
+          <div class="actions" style="margin-top:16px">
+            <button class="btn btn-primary" id="gm_download">⬇ Save All Tiles</button>
+            <button class="btn btn-ghost" id="gm_back2edit">↺ Edit</button>
+          </div>
+          <div class="actions" style="margin-top:10px">
+            <button class="btn btn-ghost" id="gm_savefull">🖼 Save Full Photo (no split)</button>
+          </div>
+          <p class="hint"><b>Tip:</b> Tap any tile to save just that one to your gallery.</p>
+          <p class="hint"><b>How to post on Instagram:</b> Post tile <b>1</b> first, then 2, 3… This way the full picture forms correctly on your profile grid.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SQUARE PIC -->
+    <section class="view" data-view="square">
+      <div class="screen-pad" id="sq_upload">
+        <div class="card">
+          <h2>Photo Upload</h2>
+          <div class="drop" data-drop="square">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <div class="big">Select a photo</div>
+            <div class="small">Full photo, no cropping — a square with blur background</div>
+          </div>
+          <input type="file" accept="image/*" data-file="square" />
+        </div>
+      </div>
+
+      <div class="gm-editor hidden" id="sq_editor">
+        <div class="gm-stage"><canvas class="sq-cv" id="sq_cv"></canvas></div>
+        <div class="sq-panel" id="sq_panel"></div>
+        <div class="sq-tools" id="sq_tools">
+          <div class="sq-tool save-tool" id="sq_save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><polyline points="7 10 12 15 17 10"/><path d="M4 20h16"/></svg>Save</div>
+          <div class="sq-tool" data-tool="replace"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>Replace</div>
+          <div class="sq-tool" data-tool="bg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l4-4 4 4M13 13l3-3 5 5" /></svg>Bg</div>
+          <div class="sq-tool" data-tool="transform"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4l4 4M20 4l-4 4M4 20l4-4M20 20l-4-4"/><rect x="8" y="8" width="8" height="8"/></svg>Transform</div>
+          <div class="sq-tool" data-tool="filters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="9" r="6"/><circle cx="15" cy="15" r="6"/></svg>Filters</div>
+          <div class="sq-tool" data-tool="shadow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="12" height="12" rx="1"/><path d="M8 20h12V8" opacity=".5"/></svg>Shadow</div>
+          <div class="sq-tool" data-tool="border"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="1" stroke-dasharray="3 2"/></svg>Border</div>
+          <div class="sq-tool" data-tool="ratio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M7 10l-2 2 2 2M17 10l2 2-2 2"/></svg>Ratio</div>
+          <div class="sq-tool" data-tool="crop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/></svg>Crop</div>
+          <div class="sq-tool" data-tool="text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M12 9v7"/></svg>Text</div>
+          <div class="sq-tool" data-tool="sticker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>Sticker</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANORAMA -->
+    <section class="view" data-view="pano">
+      <div class="screen-pad" id="pn_upload">
+        <div class="card">
+          <h2>Photo Upload</h2>
+          <div class="drop" data-drop="pano">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <div class="big">Select a photo</div>
+            <div class="small">Split a wide photo into slides — for swipe posts</div>
+          </div>
+          <input type="file" accept="image/*" data-file="pano" />
+        </div>
+      </div>
+
+      <div class="gm-editor hidden" id="pn_editor">
+        <div class="gm-stage" id="pn_stage">
+          <div class="gm-imgwrap" id="pn_wrap">
+            <img class="gm-img" id="pn_img" alt="" />
+            <div class="gm-box" id="pn_box">
+              <div class="gm-gridlines" id="pn_lines"></div>
+              <div class="gm-handle tl" data-h="tl"></div>
+              <div class="gm-handle tr" data-h="tr"></div>
+              <div class="gm-handle bl" data-h="bl"></div>
+              <div class="gm-handle br" data-h="br"></div>
+            </div>
+          </div>
+        </div>
+        <div class="gm-toolbar">
+          <div class="gm-row1">
+            <div class="gm-tools">
+              <button class="gm-tbtn on" id="pn_eye" title="Grid on/off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              <button class="gm-tbtn on" id="pn_filter" title="Dim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="12" r="7"/><circle cx="15" cy="12" r="7"/></svg></button>
+            </div>
+            <div class="gm-tools">
+              <button class="gm-tbtn" id="pn_undo" title="Undo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg></button>
+              <button class="gm-tbtn" id="pn_redo" title="Redo" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg></button>
+            </div>
+          </div>
+          <div class="gm-ratios" id="pn_ratios">
+            <div class="gm-ratio" data-rw="1" data-rh="1"><span class="rico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.5"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg></span>Square</div>
+            <div class="gm-ratio" data-rw="3" data-rh="4"><span class="rico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.5"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg></span>3:4</div>
+            <div class="gm-ratio active" data-rw="4" data-rh="5"><span class="rico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.5"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg></span>4:5</div>
+            <div class="gm-ratio" data-rw="9" data-rh="16"><span class="rico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="2" width="8" height="20" rx="2"/></svg></span>9:16</div>
+            <div class="gm-ratio" data-rw="16" data-rh="9"><span class="rico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="8" width="20" height="8" rx="2"/></svg></span>16:9</div>
+            <div class="gm-ratio" data-rw="191" data-rh="100"><span class="rico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="10" rx="2"/></svg></span>1.91:1</div>
+          </div>
+          <div class="gm-sizes" id="pn_sizes"></div>
+          <div class="actions" style="margin-top:12px">
+            <button class="btn btn-primary" id="pn_savewhole">⬇ Save Photo</button>
+            <button class="btn btn-ghost" id="pn_split">✂ Split into slides</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="gm-results hidden" id="pn_results">
+        <div class="card">
+          <h2>Slides — download & post</h2>
+          <div class="tiles" id="pn_tiles"></div>
+          <div class="actions" style="margin-top:16px">
+            <button class="btn btn-primary" id="pn_download">⬇ Save All Slides</button>
+            <button class="btn btn-ghost" id="pn_back2edit">↺ Edit</button>
+          </div>
+          <div class="actions" style="margin-top:10px">
+            <button class="btn btn-ghost" id="pn_savefull">🖼 Save Full Photo (no split)</button>
+          </div>
+          <p class="hint"><b>Tip:</b> Tap any slide to save just that one to your gallery.</p>
+          <p class="hint"><b>For swipe posts:</b> Add slide <b>1</b> first, then 2, 3… in one post — swiping shows the full wide photo.</p>
+        </div>
+      </div>
+    </section>
+    <!-- COLLAGE -->
+    <section class="view" data-view="collage">
+      <div class="screen-pad" id="cl_upload">
+        <div class="card">
+          <h2>Photos Upload</h2>
+          <div class="drop" data-drop="collage">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/></svg>
+            <div class="big">Select photos (2–6)</div>
+            <div class="small">Choose multiple photos — a collage will be made</div>
+          </div>
+          <input type="file" accept="image/*" multiple data-file="collage" />
+        </div>
+      </div>
+
+      <div class="gm-editor hidden" id="cl_editor">
+        <div class="gm-stage"><canvas class="sq-cv" id="cl_cv"></canvas></div>
+        <div class="sq-panel" id="cl_panel"></div>
+        <div class="sq-tools" id="cl_tools">
+          <div class="sq-tool save-tool" id="cl_save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><polyline points="7 10 12 15 17 10"/><path d="M4 20h16"/></svg>Save</div>
+          <div class="sq-tool" data-tool="collage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M3 12h18"/></svg>Collage</div>
+          <div class="sq-tool" data-tool="padding"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 2"/><rect x="8" y="8" width="8" height="8"/></svg>Padding</div>
+          <div class="sq-tool" data-tool="ratio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="12" rx="1"/><path d="M7 10l-2 2 2 2M17 10l2 2-2 2"/></svg>Ratio</div>
+          <div class="sq-tool" data-tool="text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M12 9v7"/></svg>Text</div>
+          <div class="sq-tool" data-tool="bg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15l4-4 4 4M13 13l3-3 5 5"/></svg>Bg</div>
+          <div class="sq-tool" data-tool="filters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="9" r="6"/><circle cx="15" cy="15" r="6"/></svg>Filters</div>
+          <div class="sq-tool" data-tool="sticker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/></svg>Sticker</div>
+        </div>
+      </div>
+    </section>
+    <!-- CROP IMAGE (Filter tile) -->
+    <section class="view" data-view="filter">
+      <div class="screen-pad" id="cr_upload">
+        <div class="card">
+          <h2>Photo Upload</h2>
+          <div class="drop" data-drop="filter">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/></svg>
+            <div class="big">Select a photo</div>
+            <div class="small">Crop, flip, rotate — get the perfect size</div>
+          </div>
+          <input type="file" accept="image/*" data-file="filter" />
+        </div>
+      </div>
+
+      <div class="gm-editor hidden" id="cr_editor">
+        <div class="gm-stage">
+          <div class="cr-wrap" id="cr_wrap">
+            <canvas class="cr-cv" id="cr_cv"></canvas>
+            <div class="cr-box" id="cr_box">
+              <div class="cr-grid"><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div></div>
+              <div class="cr-e t" data-e="t"></div><div class="cr-e b" data-e="b"></div>
+              <div class="cr-e l" data-e="l"></div><div class="cr-e r" data-e="r"></div>
+              <div class="cr-h tl" data-h="tl"></div><div class="cr-h tr" data-h="tr"></div>
+              <div class="cr-h bl" data-h="bl"></div><div class="cr-h br" data-h="br"></div>
+            </div>
+          </div>
+        </div>
+        <div class="gm-toolbar">
+          <div class="gm-row1" style="justify-content:center;gap:16px">
+            <button class="gm-tbtn" id="cr_flipv" title="Flip vertical"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v18M5 8l7-5 7 5M5 16l7 5 7-5" opacity=".9"/></svg></button>
+            <button class="gm-tbtn" id="cr_fliph" title="Flip horizontal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M8 5l-5 7 5 7M16 5l5 7-5 7" opacity=".9"/></svg></button>
+            <button class="gm-tbtn" id="cr_rotl" title="Rotate left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+            <button class="gm-tbtn" id="cr_rotr" title="Rotate right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+          </div>
+          <div class="cr-ratios" id="cr_ratios"></div>
+          <div class="actions" style="margin-top:10px">
+            <button class="btn btn-primary" id="cr_save">⬇ Save to Gallery</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- FOLLOW -->
+    <section class="view" data-view="follow">
+      <div class="center-msg"><div class="big-emoji">📸</div><h3>Follow us on Instagram</h3><p>Add your Instagram username in the code below.</p>
+        <div style="margin-top:20px"><button class="btn btn-primary" id="followBtn" style="flex:0 0 auto;padding:14px 28px">Open Instagram</button></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="view" data-view="settings">
+      <div class="settings-list">
+        <div class="settings-section">General</div>
+        <div class="settings-item" data-act="feedback"><div class="st">Feedback &amp; Report</div><div class="ss">Give your feedback and report bugs</div></div>
+        <div class="settings-item" data-act="share"><div class="st">Share App</div><div class="ss">Share app with your friends and family</div></div>
+        <div class="settings-item" data-act="rate"><div class="st">Rate the App</div><div class="ss">Encourage us with Rating on Play store</div></div>
+
+        <div class="settings-div"></div>
+        <div class="settings-section">About</div>
+        <div class="settings-item" data-act="privacy"><div class="st">Privacy Policy</div></div>
+        <div class="settings-item"><div class="st">App Version</div><div class="ss" id="appVersion">v1.0</div></div>
+      </div>
+    </section>
+
+  </div>
+
+
+  <!-- Bottom navigation -->
+  <nav class="tabbar show" id="tabbar">
+    <button class="tab active" data-tab="home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/></svg>
+      <span>Home</span>
+    </button>
+    <button class="tab" data-tab="follow">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2.5" y="2.5" width="19" height="19" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.4" cy="6.6" r="1.15" fill="currentColor" stroke="none"/></svg>
+      <span>Follow</span>
+    </button>
+    <button class="tab" data-tab="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Settings</span>
+    </button>
+  </nav>
+</div>
+
+
+<div class="mscrim" id="mscrim">
+  <div class="mdialog">
+    <h3>Unsaved Image</h3>
+    <p>Do you want to save image?</p>
+    <div class="mbtn" id="mBack">Go Back</div>
+    <div class="mbtn" id="mCont">Continue to edit</div>
+    <div class="mbtn save" id="mSave">Save</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (s, r=document) => r.querySelector(s);
+  const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+
+  // ---------- Config (put your own details here) ----------
+  const CONFIG = {
+    instagramUser: "yourusername",                 // <-- your Instagram username
+    youtubeUrl:    "https://youtube.com/@yourchannel",
+    feedbackEmail: "shahramiqbal422@gmail.com",
+    playStoreId:   "com.gridmaker.app",             // matches the app package id
+    developerName: "Grid Maker",                    // for Play Store "More Apps"
+    privacyUrl:    "",                              // your privacy policy link (add after hosting)
+    appVersion:    "v1.0"
+  };
+  const APP_SHARE_TEXT = "Check out this Grid Maker app for Instagram!";
+  const APP_STORE_URL  = "https://play.google.com/store/apps/details?id=" + CONFIG.playStoreId;
+
+  // ---------- Toast ----------
+  const toastEl = $("#toast"); let toastTimer;
+  function toast(msg){ toastEl.textContent = msg; toastEl.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(()=>toastEl.classList.remove("show"), 2200); }
+
+  // ---------- Router ----------
+  const TAB_VIEWS = ["home", "follow", "settings"];   // top-level screens shown in the bottom bar
+  const TITLES = { home:"Grid Maker", grid:"Grid Maker", pano:"Panorama", square:"Square Pic", collage:"Collage", filter:"Crop Image", follow:"Follow us", settings:"Settings" };
+  const views = $$(".view");
+  const backBtn = $("#backBtn"), screenTitle = $("#screenTitle");
+  let current = "home";
+
+  function show(name){
+    const from = views.find(v => v.dataset.view === current);
+    const to = views.find(v => v.dataset.view === name);
+    if (!to || name === current) { syncTabs(); return; }
+    views.forEach(v => v.classList.remove("active","behind","home"));
+    // outgoing
+    if (name === "home") { if (from) from.classList.add("active"); to.classList.add("behind"); requestAnimationFrame(()=>{ if(from) from.classList.remove("active"); to.classList.remove("behind"); to.classList.add("active"); }); }
+    else { to.classList.add("active"); }
+    current = name;
+    screenTitle.textContent = TITLES[name] || "Grid Maker";
+    const atHome = name === "home";
+    backBtn.classList.toggle("hidden", atHome);   // har screen par back — sirf home par nahi
+    $$(".badge-ig, .badge-premium, .badge-share").forEach(b => b.classList.toggle("hidden", !atHome));
+    if (typeof updateHeader === "function") updateHeader();
+    to.scrollTop = 0;
+    syncTabs();
+  }
+  window.__go = show;
+
+  $$("[data-go]").forEach(el => el.addEventListener("click", () => {
+    const name = el.dataset.go;
+    if (name !== "home" && current === "home") history.pushState({ v: name }, "");
+    show(name);
+  }));
+  // Unsaved-image dialog
+  const mscrim = $("#mscrim"); let mSaveCb = null, mBackCb = null;
+  function showUnsaved(onSave, onBack){ mSaveCb = onSave; mBackCb = onBack; mscrim.classList.add("show"); }
+  function hideUnsaved(){ mscrim.classList.remove("show"); }
+  $("#mCont").addEventListener("click", hideUnsaved);
+  $("#mBack").addEventListener("click", () => { hideUnsaved(); if (mBackCb) mBackCb(); });
+  $("#mSave").addEventListener("click", () => { hideUnsaved(); if (mSaveCb) mSaveCb(); });
+  mscrim.addEventListener("click", e => { if (e.target === mscrim) hideUnsaved(); });
+
+  backBtn.addEventListener("click", () => {
+    const ed = (typeof EDITORS !== "undefined") ? EDITORS[current] : null;
+    if (ed && ed.hasImage()) {
+      showUnsaved(
+        () => { ed.export(); },                       // Save
+        () => { ed.toUpload(); history.back(); }       // Go Back (discard + leave)
+      );
+      return;
+    }
+    history.back();
+  });
+
+  // Android hardware back / browser back → go home
+  history.replaceState({ v: "home" }, "");
+  window.addEventListener("popstate", () => { if (current !== "home") show("home"); });
+
+  // ---------- Bottom tab bar ----------
+  // Tabs are only for the top-level screens; editors get the full height.
+  const tabbar = $("#tabbar"), tabs = $$(".tab");
+  function syncTabs(){
+    const isTop = TAB_VIEWS.includes(current);
+    tabbar.classList.toggle("show", isTop);
+    document.body.classList.toggle("with-tabs", isTop);
+    tabs.forEach(t => t.classList.toggle("active", t.dataset.tab === current));
+  }
+  tabs.forEach(t => t.addEventListener("click", () => {
+    const name = t.dataset.tab;
+    if (name === current) return;
+    if (name !== "home" && current === "home") history.pushState({ v: name }, "");
+    show(name);
+  }));
+  syncTabs();
+
+  // ---------- Header buttons + external links ----------
+  // In the app (WebView) window.open is blocked, so route through the native bridge.
+  function nativePost(obj){ if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) { window.ReactNativeWebView.postMessage(JSON.stringify(obj)); return true; } return false; }
+  function openUrl(url){ if(!url){ toast("Link is not set yet"); return; } if(!nativePost({ type:"open", url })) window.open(url, "_blank"); }
+  function openInstagram(){ openUrl("https://instagram.com/" + CONFIG.instagramUser); }
+  async function shareApp(){
+    const text = APP_SHARE_TEXT + " " + APP_STORE_URL;
+    if (nativePost({ type:"share", text })) return;
+    if (navigator.share) { try { await navigator.share({ title:"Grid Maker", text }); } catch(e){} }
+    else { try { await navigator.clipboard.writeText(APP_STORE_URL); toast("App link copied ✅"); } catch(e){ toast("Share link: " + APP_STORE_URL); } }
+  }
+  $("#igBtn").addEventListener("click", openInstagram);
+  $("#shareBtn").addEventListener("click", shareApp);
+  $("#followBtn").addEventListener("click", openInstagram);
+  $("#premiumBtn").addEventListener("click", () => toast("Premium: ad-free version coming soon ✨"));
+
+  // ---------- Settings actions ----------
+  $("#appVersion").textContent = CONFIG.appVersion;
+  const SETTINGS_ACTIONS = {
+    feedback:  () => openUrl("mailto:" + CONFIG.feedbackEmail + "?subject=" + encodeURIComponent("Grid Maker Feedback")),
+    share:     shareApp,
+    rate:      () => openUrl(APP_STORE_URL),
+    privacy:   () => openUrl(CONFIG.privacyUrl)
+  };
+  $$('[data-act]').forEach(el => el.addEventListener("click", () => { const fn = SETTINGS_ACTIONS[el.dataset.act]; if (fn) fn(); }));
+
+  // ---------- Shared file helper ----------
+  function readImage(file, cb){
+    if (!file || !file.type.startsWith("image/")) { toast("Only image files are allowed"); return; }
+    const reader = new FileReader();
+    reader.onload = ev => { const img = new Image(); img.onload = () => cb(img); img.src = ev.target.result; };
+    reader.readAsDataURL(file);
+  }
+  // wire all drop zones + file inputs
+  $$("[data-drop]").forEach(zone => {
+    const key = zone.dataset.drop;
+    const input = $(`[data-file="${key}"]`);
+    zone.addEventListener("click", () => input.click());
+    zone.addEventListener("dragover", e => { e.preventDefault(); zone.classList.add("drag"); });
+    zone.addEventListener("dragleave", () => zone.classList.remove("drag"));
+    zone.addEventListener("drop", e => { e.preventDefault(); zone.classList.remove("drag"); if (e.dataTransfer.files[0]) input.dispatchEvent(new CustomEvent("__f",{detail:e.dataTransfer.files[0]})); });
+  });
+
+  function download(url, name){ const a=document.createElement("a"); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); }
+  // Save to phone gallery when running inside the app (WebView bridge); download in a browser.
+  const IN_APP = !!(window.ReactNativeWebView && window.ReactNativeWebView.postMessage);
+  function saveImage(dataUrl, name){
+    if (IN_APP) { window.ReactNativeWebView.postMessage(JSON.stringify({ type:"save", name, data:dataUrl })); }
+    else { download(dataUrl, name); }
+  }
+  // The app calls this back once the image has really landed in the gallery.
+  // Several tiles can be saved at once, so only report the final result.
+  let saveOk = 0, saveFail = 0, saveReport;
+  window.__saveResult = function(ok, reason){
+    if (ok) saveOk++; else saveFail++;
+    clearTimeout(saveReport);
+    saveReport = setTimeout(() => {
+      if (saveFail && !saveOk) toast(reason ? "Could not save: " + reason : "Could not save to gallery");
+      else if (saveFail) toast(`Saved ${saveOk} to gallery, ${saveFail} failed`);
+      else toast(saveOk > 1 ? `${saveOk} photos saved to gallery ✅` : "Saved to gallery ✅");
+      saveOk = saveFail = 0;
+    }, 600);
+  };
+
+  /* =======================================================
+     REUSABLE GRID/PANORAMA EDITOR ENGINE
+     (draggable + resizable crop box, ratios, size chips, export)
+  ======================================================= */
+  const EDITORS = {};
+  const ctxCheck = $("#ctxCheck");
+  function updateHeader(){
+    const ed = EDITORS[current];
+    ctxCheck.classList.toggle("show", !!(ed && ed.mode() === "edit"));
+  }
+  ctxCheck.addEventListener("click", () => { const ed = EDITORS[current]; if (ed && ed.mode() === "edit") ed.export(); });
+
+  function createEditor(cfg){
+    const el = s => document.getElementById(cfg.prefix + s);
+    const uploadC = el("_upload"), editor = el("_editor"), results = el("_results");
+    const img = el("_img"), wrap = el("_wrap"), box = el("_box"), lines = el("_lines");
+    const ratiosEl = el("_ratios"), sizesEl = el("_sizes"), tilesEl = el("_tiles");
+    const input = $(`[data-file="${cfg.file}"]`);
+    const MIN = 44;
+
+    const S = { img:null, natW:0, natH:0, dispW:0, dispH:0, box:{x:0,y:0,w:0,h:0},
+                cols:cfg.defCols, rows:cfg.defRows, rw:cfg.defRW, rh:cfg.defRH,
+                showGrid:true, dark:false, mode:"upload", tiles:[] };
+
+    // ---- undo / redo history ----
+    let hist=[], future=[];
+    const snap = () => ({ box:{...S.box}, cols:S.cols, rows:S.rows, rw:S.rw, rh:S.rh });
+    function pushHist(){ hist.push(snap()); if(hist.length>60) hist.shift(); future=[]; updateUndoBtns(); }
+    function applySnap(s){ S.box={...s.box}; S.cols=s.cols; S.rows=s.rows; S.rw=s.rw; S.rh=s.rh; applyBox(); syncSizes(); syncRatios(); drawLines(); }
+    function undo(){ if(!hist.length) return; future.push(snap()); applySnap(hist.pop()); updateUndoBtns(); }
+    function redo(){ if(!future.length) return; hist.push(snap()); applySnap(future.pop()); updateUndoBtns(); }
+    function updateUndoBtns(){ el("_undo").disabled = !hist.length; el("_redo").disabled = !future.length; }
+
+    // size chips
+    cfg.sizes.forEach(s => { const b=document.createElement("button"); b.className="chip"; b.textContent=s.label; b.dataset.c=s.cols; b.dataset.r=s.rows; b.onclick=()=>setSize(s.cols,s.rows); sizesEl.appendChild(b); });
+    function syncSizes(){ [...sizesEl.children].forEach(b=>b.classList.toggle("active", +b.dataset.c===S.cols && +b.dataset.r===S.rows)); }
+    // ratio chips
+    [...ratiosEl.children].forEach(r => r.onclick = () => { pushHist(); S.rw=+r.dataset.rw; S.rh=+r.dataset.rh; syncRatios(); fitBox(); drawLines(); });
+    function syncRatios(){ [...ratiosEl.children].forEach(r=>r.classList.toggle("active", +r.dataset.rw===S.rw && +r.dataset.rh===S.rh)); }
+
+    const boxAR = () => (S.cols*S.rw)/(S.rows*S.rh);   // width / height
+
+    function fitBox(){
+      const ar = boxAR(); let w = S.dispW, h = w/ar;
+      if (h > S.dispH) { h = S.dispH; w = h*ar; }
+      w *= 0.92; h *= 0.92;
+      S.box = { x:(S.dispW-w)/2, y:(S.dispH-h)/2, w, h }; applyBox();
+    }
+    function applyBox(){ box.style.left=S.box.x+"px"; box.style.top=S.box.y+"px"; box.style.width=S.box.w+"px"; box.style.height=S.box.h+"px"; }
+    function drawLines(){
+      lines.style.gridTemplateColumns=`repeat(${S.cols},1fr)`; lines.style.gridTemplateRows=`repeat(${S.rows},1fr)`; lines.innerHTML="";
+      for(let i=0;i<S.cols*S.rows;i++){ const c=document.createElement("div"); c.className="gc"; lines.appendChild(c); }
+      lines.style.display = S.showGrid ? "grid" : "none";
+    }
+    function setSize(c,r){ pushHist(); S.cols=c; S.rows=r; syncSizes(); fitBox(); drawLines(); }
+    function measure(){ const r=img.getBoundingClientRect(); S.dispW=r.width; S.dispH=r.height; }
+
+    function loadImg(image){
+      S.img=image; S.natW=image.naturalWidth||image.width; S.natH=image.naturalHeight||image.height; img.src=image.src;
+      uploadC.classList.add("hidden"); results.classList.add("hidden"); editor.classList.remove("hidden"); S.mode="edit";
+      hist=[]; future=[];
+      requestAnimationFrame(()=>{ measure(); syncSizes(); syncRatios(); fitBox(); drawLines(); updateUndoBtns(); updateHeader(); });
+    }
+    function onFile(file){ readImage(file, im=>loadImg(im)); }
+    input.addEventListener("change", e=>{ if(e.target.files[0]) onFile(e.target.files[0]); });
+    input.addEventListener("__f", e=>onFile(e.detail));
+
+    // ---- interactions ----
+    const wpt = e => { const r=wrap.getBoundingClientRect(); return { x:e.clientX-r.left, y:e.clientY-r.top }; };
+    box.addEventListener("pointerdown", e => {
+      if (e.target.classList.contains("gm-handle")) return;
+      e.preventDefault(); box.setPointerCapture(e.pointerId); pushHist();
+      const st=wpt(e), bx=S.box.x, by=S.box.y;
+      const mv = ev => { const p=wpt(ev);
+        S.box.x=Math.max(0,Math.min(S.dispW-S.box.w, bx+(p.x-st.x)));
+        S.box.y=Math.max(0,Math.min(S.dispH-S.box.h, by+(p.y-st.y))); applyBox(); };
+      const up = () => { box.removeEventListener("pointermove",mv); box.removeEventListener("pointerup",up); };
+      box.addEventListener("pointermove",mv); box.addEventListener("pointerup",up);
+    });
+    [...box.querySelectorAll(".gm-handle")].forEach(h => {
+      h.addEventListener("pointerdown", e => {
+        e.preventDefault(); e.stopPropagation(); h.setPointerCapture(e.pointerId); pushHist();
+        const corner=h.dataset.h, ar=boxAR(), b={...S.box};
+        const anchor = { tl:{x:b.x+b.w,y:b.y+b.h}, tr:{x:b.x,y:b.y+b.h}, bl:{x:b.x+b.w,y:b.y}, br:{x:b.x,y:b.y} }[corner];
+        const maxW = (corner==="tr"||corner==="br") ? S.dispW-anchor.x : anchor.x;
+        const maxH = (corner==="bl"||corner==="br") ? S.dispH-anchor.y : anchor.y;
+        const mv = ev => { const p=wpt(ev);
+          let rawW=Math.abs(p.x-anchor.x), rawH=Math.abs(p.y-anchor.y);
+          let w=rawW, hh=w/ar; if(hh>rawH){ hh=rawH; w=hh*ar; }
+          if(w>maxW){ w=maxW; hh=w/ar; } if(hh>maxH){ hh=maxH; w=hh*ar; }
+          if(w<MIN){ w=MIN; hh=w/ar; } if(hh<MIN){ hh=MIN; w=hh*ar; }
+          w=Math.min(w,maxW); hh=Math.min(hh,maxH);
+          const nx=(corner==="tr"||corner==="br")?anchor.x:anchor.x-w;
+          const ny=(corner==="bl"||corner==="br")?anchor.y:anchor.y-hh;
+          S.box={x:nx,y:ny,w,h:hh}; applyBox();
+        };
+        const up = () => { h.removeEventListener("pointermove",mv); h.removeEventListener("pointerup",up); };
+        h.addEventListener("pointermove",mv); h.addEventListener("pointerup",up);
+      });
+    });
+
+    // ---- tool buttons ----
+    el("_eye").onclick = () => { S.showGrid=!S.showGrid; el("_eye").classList.toggle("on",S.showGrid); lines.style.display=S.showGrid?"grid":"none"; };
+    el("_filter").onclick = () => { S.dark=!S.dark; box.classList.toggle("dark-dim",S.dark); el("_filter").classList.toggle("on",!S.dark); };
+    el("_undo").onclick = () => undo();
+    el("_redo").onclick = () => redo();
+    function resetUp(){ S.img=null; input.value=""; editor.classList.add("hidden"); results.classList.add("hidden"); uploadC.classList.remove("hidden"); S.mode="upload"; hist=[]; future=[]; updateHeader(); }
+
+    // ---- export ----
+    function exportTiles(){
+      if(!S.img) return;
+      const sx=S.natW/S.dispW, sy=S.natH/S.dispH;
+      const bx=S.box.x*sx, by=S.box.y*sy, bw=S.box.w*sx, bh=S.box.h*sy;
+      const cellW=bw/S.cols, cellH=bh/S.rows;
+      let ow, oh; const base=1080;
+      if(S.rw>=S.rh){ ow=base; oh=Math.round(base*S.rh/S.rw); } else { oh=base; ow=Math.round(base*S.rw/S.rh); }
+      S.tiles=[]; tilesEl.style.gridTemplateColumns=`repeat(${S.cols},1fr)`; tilesEl.innerHTML="";
+      const total=S.cols*S.rows;
+      for(let r=0;r<S.rows;r++) for(let c=0;c<S.cols;c++){ const order=total-(r*S.cols+c);
+        const cv=document.createElement("canvas"); cv.width=ow; cv.height=oh;
+        cv.getContext("2d").drawImage(S.img, bx+c*cellW, by+r*cellH, cellW, cellH, 0,0,ow,oh);
+        const url=cv.toDataURL("image/png"); S.tiles.push({url,order});
+        const w=document.createElement("div"); w.className="tthumb"; const im=document.createElement("img"); im.src=url; const bg=document.createElement("div"); bg.className="b"; bg.textContent=order; w.appendChild(im); w.appendChild(bg);
+        // save this single tile
+        const dl=document.createElement("button"); dl.className="dl"; dl.type="button"; dl.setAttribute("aria-label","Save "+cfg.noun.replace(/s$/,"")+" "+order);
+        dl.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><polyline points="7 10 12 15 17 10"/><path d="M4 20h16"/></svg>';
+        w.appendChild(dl);
+        w.onclick = () => {
+          saveImage(url, `${cfg.prefix}_${String(order).padStart(2,"0")}.png`);
+          w.classList.add("saved");
+          toast(IN_APP ? `Saving #${order} to gallery…` : `#${order} downloading…`);
+        };
+        tilesEl.appendChild(w);
+      }
+      // the same selection as one un-split photo, for people who just want the whole picture
+      const fullC=document.createElement("canvas"); fullC.width=ow*S.cols; fullC.height=oh*S.rows;
+      fullC.getContext("2d").drawImage(S.img, bx, by, bw, bh, 0, 0, fullC.width, fullC.height);
+      S.fullUrl=fullC.toDataURL("image/png");
+      editor.classList.add("hidden"); results.classList.remove("hidden"); S.mode="results"; updateHeader();
+      results.scrollIntoView({behavior:"smooth",block:"nearest"});
+    }
+    el("_download").onclick = () => { if(!S.tiles.length) return; const ord=[...S.tiles].sort((a,b)=>a.order-b.order); ord.forEach((t,i)=>setTimeout(()=>saveImage(t.url,`${cfg.prefix}_${String(t.order).padStart(2,"0")}.png`), i*300)); toast(ord.length+" "+cfg.noun+(IN_APP?" saving to gallery…":" downloading…")); };
+    // Editor se seedha: sirf ek photo save karo, bina kaate.
+    function saveWhole(){
+      if(!S.img) return;
+      const sx=S.natW/S.dispW, sy=S.natH/S.dispH;
+      const bw=S.box.w*sx, bh=S.box.h*sy;
+      const scale=Math.min(1, 2160/Math.max(bw,bh));
+      const W=Math.max(1,Math.round(bw*scale)), H=Math.max(1,Math.round(bh*scale));
+      const c=document.createElement("canvas"); c.width=W; c.height=H;
+      c.getContext("2d").drawImage(S.img, S.box.x*sx, S.box.y*sy, bw, bh, 0, 0, W, H);
+      saveImage(c.toDataURL("image/png"), `${cfg.prefix}_photo_${Date.now()}.png`);
+      toast(IN_APP?"Saving photo to gallery…":"Downloading photo…");
+    }
+    el("_savewhole").onclick = saveWhole;
+    el("_split").onclick = exportTiles;
+
+    el("_savefull").onclick = () => { if(!S.fullUrl) return; saveImage(S.fullUrl, `${cfg.prefix}_full_${Date.now()}.png`); toast(IN_APP?"Saving full photo to gallery…":"Downloading full photo…"); };
+    el("_back2edit").onclick = () => { results.classList.add("hidden"); editor.classList.remove("hidden"); S.mode="edit"; updateHeader(); };
+
+    function onResize(){ if(S.img && !editor.classList.contains("hidden")){ measure();
+      S.box.w=Math.min(S.box.w,S.dispW); S.box.h=Math.min(S.box.h,S.dispH);
+      S.box.x=Math.min(S.box.x,S.dispW-S.box.w); S.box.y=Math.min(S.box.y,S.dispH-S.box.h); applyBox(); } }
+
+    // ✓ aur "unsaved image" dialog ab poori photo save karte hain; split alag button se.
+    return { mode:()=>S.mode, export:saveWhole, onResize, hasImage:()=>!!S.img, toUpload:resetUp };
+  }
+
+  // grid size chip sets
+  const GRID_SIZES = [
+    {label:"1×1",cols:1,rows:1},{label:"1×2",cols:1,rows:2},{label:"1×3",cols:1,rows:3},
+    {label:"2×1",cols:2,rows:1},{label:"2×2",cols:2,rows:2},{label:"2×3",cols:2,rows:3},
+    {label:"3×1",cols:3,rows:1},{label:"3×2",cols:3,rows:2},{label:"3×3",cols:3,rows:3},
+    {label:"3×4",cols:3,rows:4},{label:"3×5",cols:3,rows:5},{label:"4×4",cols:4,rows:4},{label:"5×5",cols:5,rows:5}
+  ];
+  const PANO_SIZES = Array.from({length:10}, (_,i)=>({ label:String(i+1), cols:i+1, rows:1 }));
+
+  EDITORS.grid = createEditor({ prefix:"gm", file:"grid", noun:"tiles", defCols:3, defRows:3, defRW:3, defRH:4, sizes:GRID_SIZES });
+  EDITORS.pano = createEditor({ prefix:"pn", file:"pano", noun:"slides", defCols:3, defRows:1, defRW:4, defRH:5, sizes:PANO_SIZES });
+
+  window.addEventListener("resize", () => { Object.values(EDITORS).forEach(e=>e.onResize()); });
+
+
+  /* =======================================================
+     FEATURE 2 — SQUARE PIC (blurred bg + editor tools)
+  ======================================================= */
+  (function SquarePic(){
+    const uploadC=$("#sq_upload"), editor=$("#sq_editor"), cv=$("#sq_cv"), panel=$("#sq_panel"), toolsEl=$("#sq_tools");
+    const input=$('[data-file="square"]');
+    const RATIOS=[{l:"1:1",w:1,h:1},{l:"4:5",w:4,h:5},{l:"3:4",w:3,h:4},{l:"16:9",w:16,h:9},{l:"9:16",w:9,h:16},{l:"1.91:1",w:191,h:100}];
+    const FILTERS=[{l:"None",f:"none"},{l:"Mono",f:"grayscale(1)"},{l:"Warm",f:"sepia(.35) saturate(1.3)"},{l:"Cool",f:"hue-rotate(-18deg) saturate(1.1) brightness(1.04)"},{l:"Vivid",f:"saturate(1.7) contrast(1.1)"},{l:"Fade",f:"contrast(.9) brightness(1.1) saturate(.82)"},{l:"B&W",f:"grayscale(1) contrast(1.15)"}];
+    const BG_COLORS=["#ffffff","#000000","#f2f2f7","#111827","#fde68a","#bfdbfe","#fbcfe8","#bbf7d0","#0e1726"];
+    const S={ img:null, rw:1, rh:1, bgMode:"blur", bgColor:"#ffffff", blur:26, inset:0, filter:"none", rot:0, flipH:false, flipV:false, shadow:0, zoom:1, panX:0, panY:0, overlays:[], activeTool:null };
+
+    function onFile(file){ readImage(file, img=>{ S.img=img; S.rot=0; S.flipH=false; S.flipV=false; S.inset=0; S.filter="none"; S.bgMode="blur"; S.shadow=0; S.zoom=1; S.panX=0; S.panY=0; S.overlays=[]; uploadC.classList.add("hidden"); editor.classList.remove("hidden"); openTool("bg"); requestAnimationFrame(()=>{ render(); updateHeader(); }); }); }
+    input.addEventListener("change", e=>{ if(e.target.files[0]) onFile(e.target.files[0]); });
+    input.addEventListener("__f", e=>onFile(e.detail));
+
+    function outSize(){ const base=1080; return S.rw>=S.rh ? {W:base,H:Math.round(base*S.rh/S.rw)} : {W:Math.round(base*S.rw/S.rh),H:base}; }
+    function drawCover(ctx,img,W,H){ const s=Math.max(W/img.naturalWidth,H/img.naturalHeight); const w=img.naturalWidth*s,h=img.naturalHeight*s; ctx.drawImage(img,(W-w)/2,(H-h)/2,w,h); }
+    function drawPhoto(ctx,x,y,w,h){ const iw=S.img.naturalWidth, ih=S.img.naturalHeight; let bw=iw,bh=ih; if(S.rot%180!==0){ bw=ih; bh=iw; } const s=Math.min(w/bw,h/bh)*S.zoom; const cx=x+w/2+S.panX*w, cy=y+h/2+S.panY*h; ctx.save(); ctx.translate(cx,cy); ctx.rotate(S.rot*Math.PI/180); ctx.scale(S.flipH?-1:1,S.flipV?-1:1); ctx.drawImage(S.img,-iw*s/2,-ih*s/2,iw*s,ih*s); ctx.restore(); }
+
+    function drawOverlays(ctx,W,H){
+      S.overlays.forEach(o=>{ const x=o.nx*W, y=o.ny*H; ctx.save(); ctx.textAlign="center"; ctx.textBaseline="middle";
+        if(o.type==="text"){ ctx.font=`bold ${o.size}px -apple-system,"Segoe UI",Roboto,sans-serif`; ctx.fillStyle=o.color; ctx.shadowColor="rgba(0,0,0,.35)"; ctx.shadowBlur=o.size*0.12; ctx.fillText(o.value,x,y); }
+        else { ctx.font=`${o.size}px serif`; ctx.fillText(o.value,x,y); }
+        ctx.restore(); });
+    }
+
+    function renderTo(ctx,W,H){
+      ctx.clearRect(0,0,W,H);
+      if(S.bgMode==="blur"){ ctx.save(); ctx.filter=`blur(${S.blur}px)`; drawCover(ctx,S.img,W,H); ctx.restore(); }
+      else { ctx.fillStyle=S.bgColor; ctx.fillRect(0,0,W,H); }
+      const mm=Math.max(S.inset, S.shadow>0?6:0)/100*Math.min(W,H);
+      ctx.save();
+      if(S.shadow>0){ const sh=S.shadow/100*Math.min(W,H); ctx.shadowColor="rgba(0,0,0,0.5)"; ctx.shadowBlur=sh*0.8; ctx.shadowOffsetY=sh*0.3; }
+      if(S.filter!=="none") ctx.filter=S.filter;
+      drawPhoto(ctx,mm,mm,W-2*mm,H-2*mm);
+      ctx.restore();
+      drawOverlays(ctx,W,H);
+    }
+    function render(){ if(!S.img)return; const {W,H}=outSize(); cv.width=W; cv.height=H; renderTo(cv.getContext("2d"),W,H); }
+
+    // ---- drag overlays / pan photo ----
+    function toOut(e){ const r=cv.getBoundingClientRect(); return { x:(e.clientX-r.left)/r.width*cv.width, y:(e.clientY-r.top)/r.height*cv.height }; }
+    function hitOverlay(x,y){ let best=-1,bd=Infinity; for(let i=S.overlays.length-1;i>=0;i--){ const o=S.overlays[i]; const ox=o.nx*cv.width, oy=o.ny*cv.height; const reach=o.size*(o.type==="text"?1.3:1.0); const d=Math.hypot(x-ox,y-oy); if(d<reach && d<bd){ bd=d; best=i; } } return best; }
+    cv.addEventListener("pointerdown", e=>{
+      if(!S.img) return; const p=toOut(e); const hit=hitOverlay(p.x,p.y);
+      if(hit>=0){ e.preventDefault(); cv.setPointerCapture(e.pointerId);
+        const o=S.overlays[hit]; const offX=p.x-o.nx*cv.width, offY=p.y-o.ny*cv.height;
+        const mv=ev=>{ const q=toOut(ev); o.nx=Math.max(0,Math.min(1,(q.x-offX)/cv.width)); o.ny=Math.max(0,Math.min(1,(q.y-offY)/cv.height)); render(); };
+        const up=()=>{ cv.removeEventListener("pointermove",mv); cv.removeEventListener("pointerup",up); };
+        cv.addEventListener("pointermove",mv); cv.addEventListener("pointerup",up);
+      } else if(S.activeTool==="crop"){ e.preventDefault(); cv.setPointerCapture(e.pointerId);
+        const px0=S.panX, py0=S.panY, st=p;
+        const mv=ev=>{ const q=toOut(ev); S.panX=px0+(q.x-st.x)/cv.width; S.panY=py0+(q.y-st.y)/cv.height; render(); };
+        const up=()=>{ cv.removeEventListener("pointermove",mv); cv.removeEventListener("pointerup",up); };
+        cv.addEventListener("pointermove",mv); cv.addEventListener("pointerup",up);
+      }
+    });
+
+    // ---- tools / panels ----
+    const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
+    [...toolsEl.querySelectorAll("[data-tool]")].forEach(t=>t.addEventListener("click",()=>openTool(t.dataset.tool)));
+    function openTool(tool){
+      S.activeTool=tool;
+      [...toolsEl.children].forEach(t=>t.classList.toggle("active",t.dataset.tool===tool));
+      panel.innerHTML=""; panel.classList.add("show");
+      if(tool==="bg") buildBg();
+      else if(tool==="ratio") buildRatio();
+      else if(tool==="filters") buildFilters();
+      else if(tool==="border") buildSlider("Border thickness",0,25,S.inset,v=>{S.inset=v; render();});
+      else if(tool==="transform") buildTransform();
+      else if(tool==="shadow") buildSlider("Shadow",0,40,S.shadow,v=>{S.shadow=v; render();});
+      else if(tool==="crop") buildCrop();
+      else if(tool==="text") buildText();
+      else if(tool==="sticker") buildSticker();
+      else if(tool==="replace"){ panel.classList.remove("show"); input.value=""; input.click(); }
+      else panel.classList.remove("show");
+    }
+    function ptitle(txt){ const t=document.createElement("div"); t.className="p-title"; t.textContent=txt; panel.appendChild(t); return t; }
+    function buildBg(){
+      ptitle("Background");
+      const row=document.createElement("div"); row.className="sq-row";
+      const bblur=document.createElement("button"); bblur.className="fbtn"; bblur.textContent="Blur"; bblur.onclick=()=>{ S.bgMode="blur"; render(); refresh(); }; row.appendChild(bblur);
+      BG_COLORS.forEach(c=>{ const sw=document.createElement("div"); sw.className="sw"; sw.style.background=c; if(c==="#ffffff")sw.style.boxShadow="inset 0 0 0 1px #ddd"; sw.dataset.c=c; sw.onclick=()=>{ S.bgMode="color"; S.bgColor=c; render(); refresh(); }; row.appendChild(sw); });
+      panel.appendChild(row);
+      const st=document.createElement("div"); st.style.marginTop="12px"; st.innerHTML='<div class="p-title">Blur amount</div>';
+      const r=document.createElement("input"); r.type="range"; r.min=0; r.max=60; r.value=S.blur; r.oninput=()=>{ S.blur=+r.value; S.bgMode="blur"; render(); refresh(); };
+      st.appendChild(r); panel.appendChild(st); refresh();
+      function refresh(){ [...row.querySelectorAll(".sw")].forEach(x=>x.style.outline=(S.bgMode==="color"&&x.dataset.c===S.bgColor)?"2px solid var(--accent)":"none"); const on=S.bgMode==="blur"; bblur.style.background=on?"var(--accent)":"var(--soft)"; bblur.style.color=on?"var(--on-accent)":"var(--text)"; }
+    }
+    function buildRatio(){
+      ptitle("Ratio"); const row=document.createElement("div"); row.className="sq-row";
+      RATIOS.forEach(rt=>{ const b=document.createElement("button"); b.className="chip"+((rt.w===S.rw&&rt.h===S.rh)?" active":""); b.textContent=rt.l; b.onclick=()=>{ S.rw=rt.w; S.rh=rt.h; [...row.children].forEach(x=>x.classList.remove("active")); b.classList.add("active"); render(); }; row.appendChild(b); });
+      panel.appendChild(row);
+    }
+    function buildFilters(){
+      ptitle("Filters"); const row=document.createElement("div"); row.className="sq-row"; row.style.flexWrap="nowrap"; row.style.overflowX="auto";
+      FILTERS.forEach(ft=>{ const c=document.createElement("div"); c.className="fchip"+((ft.f===S.filter)?" active":"");
+        const pc=document.createElement("canvas"); pc.width=58; pc.height=58; const px=pc.getContext("2d");
+        px.save(); if(ft.f!=="none")px.filter=ft.f; const s=Math.max(58/S.img.naturalWidth,58/S.img.naturalHeight); const w=S.img.naturalWidth*s,h=S.img.naturalHeight*s; px.drawImage(S.img,(58-w)/2,(58-h)/2,w,h); px.restore();
+        const lab=document.createElement("div"); lab.className="flabel"; lab.textContent=ft.l; c.appendChild(pc); c.appendChild(lab);
+        c.onclick=()=>{ S.filter=ft.f; [...row.children].forEach(x=>x.classList.remove("active")); c.classList.add("active"); render(); }; row.appendChild(c);
+      });
+      panel.appendChild(row);
+    }
+    function buildSlider(title,min,max,val,cb){ ptitle(title); const r=document.createElement("input"); r.type="range"; r.min=min; r.max=max; r.value=val; r.oninput=()=>cb(+r.value); panel.appendChild(r); }
+    function buildTransform(){
+      ptitle("Transform"); const row=document.createElement("div"); row.className="sq-row";
+      const mk=(label,fn)=>{ const b=document.createElement("button"); b.className="fbtn"; b.textContent=label; b.onclick=()=>{fn(); render();}; row.appendChild(b); };
+      mk("⟲ Left",()=>S.rot=(S.rot+270)%360); mk("⟳ Right",()=>S.rot=(S.rot+90)%360); mk("⇋ Flip H",()=>S.flipH=!S.flipH); mk("⇅ Flip V",()=>S.flipV=!S.flipV);
+      panel.appendChild(row);
+    }
+    function buildCrop(){
+      ptitle("Zoom — drag the photo to position it");
+      const r=document.createElement("input"); r.type="range"; r.min=100; r.max=300; r.value=Math.round(S.zoom*100); r.oninput=()=>{ S.zoom=+r.value/100; render(); }; panel.appendChild(r);
+      const row=document.createElement("div"); row.className="sq-row"; row.style.marginTop="8px";
+      const b=document.createElement("button"); b.className="fbtn"; b.textContent="Reset"; b.onclick=()=>{ S.zoom=1; S.panX=0; S.panY=0; r.value=100; render(); }; row.appendChild(b); panel.appendChild(row);
+    }
+    function buildText(){
+      ptitle("Text");
+      const inp=document.createElement("input"); inp.type="text"; inp.placeholder="Type here…";
+      inp.style.cssText="width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;margin-bottom:10px"; panel.appendChild(inp);
+      const row=document.createElement("div"); row.className="sq-row"; let cur="#ffffff";
+      ["#ffffff","#000000","#ff3b30","#ffcc00","#34c759","var(--accent)","#ff2d55","#af52de"].forEach((c,i)=>{ const sw=document.createElement("div"); sw.className="sw"; sw.style.background=c; if(c==="#ffffff")sw.style.boxShadow="inset 0 0 0 1px #ddd"; if(i===0)sw.style.outline="2px solid var(--accent)"; sw.onclick=()=>{ cur=c; [...row.querySelectorAll(".sw")].forEach(x=>x.style.outline="none"); sw.style.outline="2px solid var(--accent)"; }; row.appendChild(sw); });
+      panel.appendChild(row);
+      const add=document.createElement("button"); add.className="btn btn-primary"; add.style.marginTop="12px"; add.textContent="＋ Add Text";
+      add.onclick=()=>{ const v=inp.value.trim(); if(!v){ toast("Type some text first"); return; } S.overlays.push({type:"text",value:v,color:cur,size:Math.round(cv.width*0.09),nx:0.5,ny:0.5}); inp.value=""; render(); toast("Text added — drag it on the canvas"); };
+      panel.appendChild(add);
+      const del=document.createElement("button"); del.className="fbtn"; del.style.marginTop="8px"; del.style.width="100%"; del.textContent="↩ Remove last"; del.onclick=()=>{ S.overlays.pop(); render(); }; panel.appendChild(del);
+    }
+    function buildSticker(){
+      ptitle("Sticker — tap to add, then drag");
+      const EMO=["😀","😍","🔥","❤️","👍","🎉","⭐","🌸","😎","💯","✨","📸","🥳","🙌","💖","🍕","🌈","💫","🎈","👑"];
+      const row=document.createElement("div"); row.className="sq-row";
+      EMO.forEach(em=>{ const b=document.createElement("button"); b.className="fbtn"; b.style.fontSize="22px"; b.style.padding="7px 11px"; b.textContent=em; b.onclick=()=>{ S.overlays.push({type:"sticker",value:em,size:Math.round(cv.width*0.16),nx:0.5,ny:0.5}); render(); toast("Sticker added — drag to move"); }; row.appendChild(b); });
+      panel.appendChild(row);
+      const del=document.createElement("button"); del.className="fbtn"; del.style.marginTop="10px"; del.style.width="100%"; del.textContent="↩ Remove last"; del.onclick=()=>{ S.overlays.pop(); render(); }; panel.appendChild(del);
+    }
+
+    function exportImg(){ if(!S.img)return; const {W,H}=outSize(); const c=document.createElement("canvas"); c.width=W; c.height=H; renderTo(c.getContext("2d"),W,H); saveImage(c.toDataURL("image/png"),"squarepic_"+Date.now()+".png"); toast(IN_APP?"Saving to gallery…":"Downloading photo…"); }
+    function toUpload(){ S.img=null; input.value=""; editor.classList.add("hidden"); uploadC.classList.remove("hidden"); panel.classList.remove("show"); updateHeader(); }
+    $("#sq_save").addEventListener("click", exportImg);
+    EDITORS.square = { mode:()=>S.img?"edit":"upload", export:exportImg, hasImage:()=>!!S.img, toUpload, onResize:render };
+  })();
+
+  /* =======================================================
+     FEATURE 3 — COLLAGE (multiple photos -> one layout)
+  ======================================================= */
+  (function Collage(){
+    const uploadC=$("#cl_upload"), editor=$("#cl_editor"), cv=$("#cl_cv"), panel=$("#cl_panel"), toolsEl=$("#cl_tools");
+    const input=$('[data-file="collage"]');
+    const RATIOS=[{l:"1:1",w:1,h:1},{l:"4:5",w:4,h:5},{l:"3:4",w:3,h:4},{l:"16:9",w:16,h:9},{l:"9:16",w:9,h:16}];
+    const FILTERS=[{l:"None",f:"none"},{l:"Mono",f:"grayscale(1)"},{l:"Warm",f:"sepia(.35) saturate(1.3)"},{l:"Cool",f:"hue-rotate(-18deg) saturate(1.1) brightness(1.04)"},{l:"Vivid",f:"saturate(1.7) contrast(1.1)"},{l:"Fade",f:"contrast(.9) brightness(1.1) saturate(.82)"}];
+    const BG_COLORS=["#ffffff","#000000","#f2f2f7","#111827","#fde68a","#bfdbfe","#fbcfe8","#0e1726"];
+    const S={ imgs:[], rw:1, rh:1, pad:10, bg:"#ffffff", filter:"none", layout:0, overlays:[], activeTool:null };
+
+    function layoutsFor(n){
+      if(n<=1) return [[[0,0,1,1]]];
+      if(n===2) return [ [[0,0,.5,1],[.5,0,.5,1]], [[0,0,1,.5],[0,.5,1,.5]] ];
+      if(n===3) return [ [[0,0,1,1/3],[0,1/3,1,1/3],[0,2/3,1,1/3]], [[0,0,1/3,1],[1/3,0,1/3,1],[2/3,0,1/3,1]], [[0,0,.5,1],[.5,0,.5,.5],[.5,.5,.5,.5]], [[0,0,1,.5],[0,.5,.5,.5],[.5,.5,.5,.5]] ];
+      if(n===4) return [ [[0,0,.5,.5],[.5,0,.5,.5],[0,.5,.5,.5],[.5,.5,.5,.5]], [[0,0,1,.25],[0,.25,1,.25],[0,.5,1,.25],[0,.75,1,.25]], [[0,0,.5,1],[.5,0,.5,1/3],[.5,1/3,.5,1/3],[.5,2/3,.5,1/3]] ];
+      const cols=Math.ceil(Math.sqrt(n)), rows=Math.ceil(n/cols); const cells=[];
+      for(let i=0;i<n;i++){ const r=Math.floor(i/cols), c=i%cols; cells.push([c/cols, r/rows, 1/cols, 1/rows]); }
+      return [cells];
+    }
+    function curLayout(){ const L=layoutsFor(S.imgs.length); return L[Math.min(S.layout,L.length-1)]; }
+
+    function outSize(){ const base=1080; return S.rw>=S.rh ? {W:base,H:Math.round(base*S.rh/S.rw)} : {W:Math.round(base*S.rw/S.rh),H:base}; }
+    function drawCover(ctx,img,x,y,w,h){ const s=Math.max(w/img.naturalWidth,h/img.naturalHeight); const iw=img.naturalWidth*s, ih=img.naturalHeight*s; ctx.drawImage(img, x+(w-iw)/2, y+(h-ih)/2, iw, ih); }
+    function drawOverlays(ctx,W,H){ S.overlays.forEach(o=>{ const x=o.nx*W,y=o.ny*H; ctx.save(); ctx.textAlign="center"; ctx.textBaseline="middle"; if(o.type==="text"){ ctx.font=`bold ${o.size}px -apple-system,"Segoe UI",Roboto,sans-serif`; ctx.fillStyle=o.color; ctx.shadowColor="rgba(0,0,0,.35)"; ctx.shadowBlur=o.size*0.12; ctx.fillText(o.value,x,y); } else { ctx.font=`${o.size}px serif`; ctx.fillText(o.value,x,y); } ctx.restore(); }); }
+
+    function renderTo(ctx,W,H){
+      ctx.fillStyle=S.bg; ctx.fillRect(0,0,W,H);
+      const lay=curLayout(), pad=S.pad;
+      lay.forEach((cell,i)=>{ const img=S.imgs[i%S.imgs.length]; if(!img)return;
+        const x=cell[0]*W+pad, y=cell[1]*H+pad, w=cell[2]*W-2*pad, h=cell[3]*H-2*pad; if(w<=0||h<=0)return;
+        ctx.save(); ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip(); if(S.filter!=="none")ctx.filter=S.filter; drawCover(ctx,img,x,y,w,h); ctx.restore();
+      });
+      drawOverlays(ctx,W,H);
+    }
+    function render(){ if(!S.imgs.length)return; const {W,H}=outSize(); cv.width=W; cv.height=H; renderTo(cv.getContext("2d"),W,H); }
+
+    // load multiple
+    function loadFiles(files){ const arr=new Array(files.length); let done=0, need=files.length;
+      files.forEach((f,idx)=>{ readImage(f, img=>{ arr[idx]=img; if(++done===need){ S.imgs=arr.filter(Boolean).slice(0,6); if(!S.imgs.length){toast("No image found");return;} S.layout=0; S.overlays=[]; S.filter="none"; S.pad=10; uploadC.classList.add("hidden"); editor.classList.remove("hidden"); openTool("collage"); requestAnimationFrame(()=>{ render(); updateHeader(); }); } }); });
+    }
+    input.addEventListener("change", e=>{ const f=[...e.target.files]; if(f.length) loadFiles(f); });
+    input.addEventListener("__f", e=>loadFiles([e.detail]));
+
+    // drag overlays
+    function toOut(e){ const r=cv.getBoundingClientRect(); return { x:(e.clientX-r.left)/r.width*cv.width, y:(e.clientY-r.top)/r.height*cv.height }; }
+    function hitOverlay(x,y){ let best=-1,bd=Infinity; for(let i=S.overlays.length-1;i>=0;i--){ const o=S.overlays[i]; const ox=o.nx*cv.width, oy=o.ny*cv.height; const reach=o.size*(o.type==="text"?1.3:1.0); const d=Math.hypot(x-ox,y-oy); if(d<reach && d<bd){ bd=d; best=i; } } return best; }
+    cv.addEventListener("pointerdown", e=>{ if(!S.imgs.length)return; const p=toOut(e); let hit=hitOverlay(p.x,p.y); let snap=false; if(hit<0){ if(!S.overlays.length) return; hit=S.overlays.length-1; snap=true; } e.preventDefault(); cv.setPointerCapture(e.pointerId);
+      const o=S.overlays[hit]; const offX=snap?0:(p.x-o.nx*cv.width), offY=snap?0:(p.y-o.ny*cv.height);
+      const mv=ev=>{ const q=toOut(ev); o.nx=Math.max(0,Math.min(1,(q.x-offX)/cv.width)); o.ny=Math.max(0,Math.min(1,(q.y-offY)/cv.height)); render(); };
+      const up=()=>{ cv.removeEventListener("pointermove",mv); cv.removeEventListener("pointerup",up); };
+      cv.addEventListener("pointermove",mv); cv.addEventListener("pointerup",up);
+    });
+
+    // tools
+    [...toolsEl.querySelectorAll("[data-tool]")].forEach(t=>t.addEventListener("click",()=>openTool(t.dataset.tool)));
+    function openTool(tool){ S.activeTool=tool; [...toolsEl.children].forEach(t=>t.classList.toggle("active",t.dataset.tool===tool)); panel.innerHTML=""; panel.classList.add("show");
+      if(tool==="collage") buildLayouts();
+      else if(tool==="padding") buildSlider("Padding / gap",0,40,S.pad,v=>{S.pad=v; render();});
+      else if(tool==="ratio") buildRatio();
+      else if(tool==="bg") buildBg();
+      else if(tool==="filters") buildFilters();
+      else if(tool==="text") buildText();
+      else if(tool==="sticker") buildSticker();
+      else panel.classList.remove("show");
+    }
+    function ptitle(t){ const d=document.createElement("div"); d.className="p-title"; d.textContent=t; panel.appendChild(d); }
+    function buildSlider(title,min,max,val,cb){ ptitle(title); const r=document.createElement("input"); r.type="range"; r.min=min; r.max=max; r.value=val; r.oninput=()=>cb(+r.value); panel.appendChild(r); }
+    function buildLayouts(){
+      ptitle("Layouts"); const row=document.createElement("div"); row.className="sq-row"; row.style.flexWrap="nowrap"; row.style.overflowX="auto";
+      const L=layoutsFor(S.imgs.length);
+      L.forEach((lay,idx)=>{ const c=document.createElement("div"); c.className="fchip"+((idx===S.layout)?" active":"");
+        const pc=document.createElement("canvas"); pc.width=58; pc.height=58; const px=pc.getContext("2d"); px.fillStyle="var(--line-2)"; px.fillRect(0,0,58,58); px.fillStyle="#9aa0ac";
+        lay.forEach(cell=>{ px.fillRect(cell[0]*58+1.5, cell[1]*58+1.5, cell[2]*58-3, cell[3]*58-3); });
+        const lab=document.createElement("div"); lab.className="flabel"; lab.textContent="L"+(idx+1); c.appendChild(pc); c.appendChild(lab);
+        c.onclick=()=>{ S.layout=idx; [...row.children].forEach(x=>x.classList.remove("active")); c.classList.add("active"); render(); }; row.appendChild(c);
+      });
+      panel.appendChild(row);
+      const add=document.createElement("button"); add.className="fbtn"; add.style.marginTop="10px"; add.style.width="100%"; add.textContent="＋ Add / Change photos"; add.onclick=()=>{ input.value=""; input.click(); }; panel.appendChild(add);
+    }
+    function buildRatio(){ ptitle("Ratio"); const row=document.createElement("div"); row.className="sq-row"; RATIOS.forEach(rt=>{ const b=document.createElement("button"); b.className="chip"+((rt.w===S.rw&&rt.h===S.rh)?" active":""); b.textContent=rt.l; b.onclick=()=>{ S.rw=rt.w; S.rh=rt.h; [...row.children].forEach(x=>x.classList.remove("active")); b.classList.add("active"); render(); }; row.appendChild(b); }); panel.appendChild(row); }
+    function buildBg(){ ptitle("Background"); const row=document.createElement("div"); row.className="sq-row"; BG_COLORS.forEach(c=>{ const sw=document.createElement("div"); sw.className="sw"; sw.style.background=c; if(c==="#ffffff")sw.style.boxShadow="inset 0 0 0 1px #ddd"; if(c===S.bg)sw.style.outline="2px solid var(--accent)"; sw.onclick=()=>{ S.bg=c; [...row.querySelectorAll(".sw")].forEach(x=>x.style.outline="none"); sw.style.outline="2px solid var(--accent)"; render(); }; row.appendChild(sw); }); panel.appendChild(row); }
+    function buildFilters(){ ptitle("Filters"); const row=document.createElement("div"); row.className="sq-row"; row.style.flexWrap="nowrap"; row.style.overflowX="auto"; FILTERS.forEach(ft=>{ const c=document.createElement("div"); c.className="fchip"+((ft.f===S.filter)?" active":""); const pc=document.createElement("canvas"); pc.width=58; pc.height=58; const px=pc.getContext("2d"); const img=S.imgs[0]; if(img){ px.save(); if(ft.f!=="none")px.filter=ft.f; const s=Math.max(58/img.naturalWidth,58/img.naturalHeight); px.drawImage(img,(58-img.naturalWidth*s)/2,(58-img.naturalHeight*s)/2,img.naturalWidth*s,img.naturalHeight*s); px.restore(); } const lab=document.createElement("div"); lab.className="flabel"; lab.textContent=ft.l; c.appendChild(pc); c.appendChild(lab); c.onclick=()=>{ S.filter=ft.f; [...row.children].forEach(x=>x.classList.remove("active")); c.classList.add("active"); render(); }; row.appendChild(c); }); panel.appendChild(row); }
+    function buildText(){ ptitle("Text"); const inp=document.createElement("input"); inp.type="text"; inp.placeholder="Type here…"; inp.style.cssText="width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;margin-bottom:10px"; panel.appendChild(inp);
+      const row=document.createElement("div"); row.className="sq-row"; let cur="#ffffff"; ["#ffffff","#000000","#ff3b30","#ffcc00","#34c759","var(--accent)","#ff2d55"].forEach((c,i)=>{ const sw=document.createElement("div"); sw.className="sw"; sw.style.background=c; if(c==="#ffffff")sw.style.boxShadow="inset 0 0 0 1px #ddd"; if(i===0)sw.style.outline="2px solid var(--accent)"; sw.onclick=()=>{ cur=c; [...row.querySelectorAll(".sw")].forEach(x=>x.style.outline="none"); sw.style.outline="2px solid var(--accent)"; }; row.appendChild(sw); }); panel.appendChild(row);
+      const add=document.createElement("button"); add.className="btn btn-primary"; add.style.marginTop="12px"; add.textContent="＋ Add Text"; add.onclick=()=>{ const v=inp.value.trim(); if(!v){toast("Type some text first");return;} S.overlays.push({type:"text",value:v,color:cur,size:Math.round(cv.width*0.08),nx:0.5,ny:0.5}); inp.value=""; render(); toast("Text added — drag to move"); }; panel.appendChild(add); }
+    function buildSticker(){ ptitle("Sticker"); const EMO=["😀","😍","🔥","❤️","👍","🎉","⭐","🌸","😎","💯","✨","📸","🥳","🙌","💖","🍕"]; const row=document.createElement("div"); row.className="sq-row"; EMO.forEach(em=>{ const b=document.createElement("button"); b.className="fbtn"; b.style.fontSize="22px"; b.textContent=em; b.onclick=()=>{ S.overlays.push({type:"sticker",value:em,size:Math.round(cv.width*0.14),nx:0.5,ny:0.5}); render(); }; row.appendChild(b); }); panel.appendChild(row); const del=document.createElement("button"); del.className="fbtn"; del.style.marginTop="10px"; del.style.width="100%"; del.textContent="↩ Remove last"; del.onclick=()=>{ S.overlays.pop(); render(); }; panel.appendChild(del); }
+
+    function exportImg(){ if(!S.imgs.length)return; const {W,H}=outSize(); const c=document.createElement("canvas"); c.width=W; c.height=H; renderTo(c.getContext("2d"),W,H); saveImage(c.toDataURL("image/png"),"collage_"+Date.now()+".png"); toast(IN_APP?"Saving to gallery…":"Downloading collage…"); }
+    function toUpload(){ S.imgs=[]; input.value=""; editor.classList.add("hidden"); uploadC.classList.remove("hidden"); panel.classList.remove("show"); updateHeader(); }
+    $("#cl_save").addEventListener("click", exportImg);
+    EDITORS.collage = { mode:()=>S.imgs.length?"edit":"upload", export:exportImg, hasImage:()=>!!S.imgs.length, toUpload, onResize:render };
+  })();
+
+  /* =======================================================
+     FEATURE 4 — CROP IMAGE (Filter tile)
+  ======================================================= */
+  (function Crop(){
+    const uploadC=$("#cr_upload"), editor=$("#cr_editor"), wrap=$("#cr_wrap"), cv=$("#cr_cv"), boxEl=$("#cr_box"), ratiosEl=$("#cr_ratios");
+    const input=$('[data-file="filter"]'); const MIN=40;
+    const RATIOS=[{l:"Free",r:0},{l:"Square",r:1},{l:"4:5",r:4/5},{l:"16:9",r:16/9},{l:"9:16",r:9/16},{l:"4:3",r:4/3},{l:"1:2",r:1/2},{l:"2:3",r:2/3},{l:"3:2",r:3/2},{l:"3:4",r:3/4}];
+    const S={ img:null, rot:0, flipH:false, flipV:false, ratio:0, box:{x:0,y:0,w:0,h:0}, dispW:0, dispH:0 };
+
+    function ratIcon(rt){ if(rt.r===0) return '<path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/>'; let w,h; if(rt.r>=1){ w=18; h=Math.max(7,Math.round(18/rt.r)); } else { h=18; w=Math.max(7,Math.round(18*rt.r)); } return `<rect x="${(24-w)/2}" y="${(24-h)/2}" width="${w}" height="${h}" rx="2"/>`; }
+    RATIOS.forEach((rt,i)=>{ const d=document.createElement("div"); d.className="cr-ratio"+((i===0)?" active":""); d.innerHTML=`<span class="rc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${ratIcon(rt)}</svg></span>${rt.l}`; d.onclick=()=>{ S.ratio=rt.r; [...ratiosEl.children].forEach(x=>x.classList.remove("active")); d.classList.add("active"); fitBox(); }; ratiosEl.appendChild(d); });
+
+    function renderCanvas(){ const iw=S.img.naturalWidth, ih=S.img.naturalHeight; let tw=iw, th=ih; if(S.rot%180!==0){ tw=ih; th=iw; } const s=Math.min(1,1600/Math.max(tw,th)); cv.width=Math.round(tw*s); cv.height=Math.round(th*s); const ctx=cv.getContext("2d"); ctx.save(); ctx.translate(cv.width/2,cv.height/2); ctx.rotate(S.rot*Math.PI/180); ctx.scale(S.flipH?-1:1,S.flipV?-1:1); ctx.drawImage(S.img,-iw*s/2,-ih*s/2,iw*s,ih*s); ctx.restore(); }
+    function measure(){ const r=cv.getBoundingClientRect(); S.dispW=r.width; S.dispH=r.height; }
+    function fitBox(){ if(S.ratio===0){ S.box={x:0,y:0,w:S.dispW,h:S.dispH}; } else { let w=S.dispW, h=w/S.ratio; if(h>S.dispH){ h=S.dispH; w=h*S.ratio; } S.box={x:(S.dispW-w)/2,y:(S.dispH-h)/2,w,h}; } applyBox(); }
+    function applyBox(){ boxEl.style.left=S.box.x+"px"; boxEl.style.top=S.box.y+"px"; boxEl.style.width=S.box.w+"px"; boxEl.style.height=S.box.h+"px"; }
+
+    function onFile(file){ readImage(file, img=>{ S.img=img; S.rot=0; S.flipH=false; S.flipV=false; S.ratio=0; [...ratiosEl.children].forEach((x,i)=>x.classList.toggle("active",i===0)); uploadC.classList.add("hidden"); editor.classList.remove("hidden"); requestAnimationFrame(()=>{ renderCanvas(); requestAnimationFrame(()=>{ measure(); fitBox(); updateHeader(); }); }); }); }
+    input.addEventListener("change", e=>{ if(e.target.files[0]) onFile(e.target.files[0]); });
+    input.addEventListener("__f", e=>onFile(e.detail));
+
+    const wpt=e=>{ const r=wrap.getBoundingClientRect(); return { x:e.clientX-r.left, y:e.clientY-r.top }; };
+    boxEl.addEventListener("pointerdown", e=>{ if(e.target.classList.contains("cr-h")||e.target.classList.contains("cr-e")) return; e.preventDefault(); boxEl.setPointerCapture(e.pointerId); const st=wpt(e), bx=S.box.x, by=S.box.y;
+      const mv=ev=>{ const p=wpt(ev); S.box.x=Math.max(0,Math.min(S.dispW-S.box.w,bx+(p.x-st.x))); S.box.y=Math.max(0,Math.min(S.dispH-S.box.h,by+(p.y-st.y))); applyBox(); };
+      const up=()=>{ boxEl.removeEventListener("pointermove",mv); boxEl.removeEventListener("pointerup",up); }; boxEl.addEventListener("pointermove",mv); boxEl.addEventListener("pointerup",up);
+    });
+    [...boxEl.querySelectorAll(".cr-h")].forEach(h=>{ h.addEventListener("pointerdown", e=>{ e.preventDefault(); e.stopPropagation(); h.setPointerCapture(e.pointerId); const corner=h.dataset.h, ar=S.ratio, b={...S.box};
+      const fixed={ tl:{x:b.x+b.w,y:b.y+b.h}, tr:{x:b.x,y:b.y+b.h}, bl:{x:b.x+b.w,y:b.y}, br:{x:b.x,y:b.y} }[corner];
+      const maxW=(corner==="tr"||corner==="br")?S.dispW-fixed.x:fixed.x;
+      const maxH=(corner==="bl"||corner==="br")?S.dispH-fixed.y:fixed.y;
+      const mv=ev=>{ const p=wpt(ev); let rawW=Math.abs(p.x-fixed.x), rawH=Math.abs(p.y-fixed.y); let w,hh;
+        if(ar!==0){ w=rawW; hh=w/ar; if(hh>rawH){ hh=rawH; w=hh*ar; } if(w>maxW){ w=maxW; hh=w/ar; } if(hh>maxH){ hh=maxH; w=hh*ar; } if(w<MIN){ w=MIN; hh=w/ar; } if(hh<MIN){ hh=MIN; w=hh*ar; } w=Math.min(w,maxW); hh=Math.min(hh,maxH); }
+        else { w=Math.min(rawW,maxW); hh=Math.min(rawH,maxH); w=Math.max(w,MIN); hh=Math.max(hh,MIN); }
+        const nx=(corner==="tr"||corner==="br")?fixed.x:fixed.x-w; const ny=(corner==="bl"||corner==="br")?fixed.y:fixed.y-hh;
+        S.box={x:nx,y:ny,w,h:hh}; applyBox();
+      };
+      const up=()=>{ h.removeEventListener("pointermove",mv); h.removeEventListener("pointerup",up); }; h.addEventListener("pointermove",mv); h.addEventListener("pointerup",up);
+    }); });
+
+    // edge handles — free crop from any side (top/bottom/left/right)
+    function setFreeRatio(){ if(S.ratio!==0){ S.ratio=0; [...ratiosEl.children].forEach((x,i)=>x.classList.toggle("active",i===0)); } }
+    [...boxEl.querySelectorAll(".cr-e")].forEach(h=>{ h.addEventListener("pointerdown", e=>{ e.preventDefault(); e.stopPropagation(); h.setPointerCapture(e.pointerId); setFreeRatio(); const edge=h.dataset.e, b={...S.box};
+      const mv=ev=>{ const p=wpt(ev); let x=b.x,y=b.y,w=b.w,hh=b.h;
+        if(edge==="t"){ const bottom=b.y+b.h; y=Math.max(0,Math.min(bottom-MIN,p.y)); hh=bottom-y; }
+        else if(edge==="b"){ const bottom=Math.max(b.y+MIN,Math.min(S.dispH,p.y)); hh=bottom-b.y; }
+        else if(edge==="l"){ const right=b.x+b.w; x=Math.max(0,Math.min(right-MIN,p.x)); w=right-x; }
+        else if(edge==="r"){ const right=Math.max(b.x+MIN,Math.min(S.dispW,p.x)); w=right-b.x; }
+        S.box={x,y,w,h:hh}; applyBox();
+      };
+      const up=()=>{ h.removeEventListener("pointermove",mv); h.removeEventListener("pointerup",up); }; h.addEventListener("pointermove",mv); h.addEventListener("pointerup",up);
+    }); });
+
+    function reRender(){ renderCanvas(); requestAnimationFrame(()=>{ measure(); fitBox(); }); }
+    $("#cr_rotl").onclick=()=>{ S.rot=(S.rot+270)%360; reRender(); };
+    $("#cr_rotr").onclick=()=>{ S.rot=(S.rot+90)%360; reRender(); };
+    $("#cr_fliph").onclick=()=>{ S.flipH=!S.flipH; reRender(); };
+    $("#cr_flipv").onclick=()=>{ S.flipV=!S.flipV; reRender(); };
+
+    function exportImg(){ if(!S.img)return; measure(); const sx=cv.width/S.dispW, sy=cv.height/S.dispH; const cw=Math.max(1,Math.round(S.box.w*sx)), ch=Math.max(1,Math.round(S.box.h*sy)); const out=document.createElement("canvas"); out.width=cw; out.height=ch; out.getContext("2d").drawImage(cv, S.box.x*sx, S.box.y*sy, S.box.w*sx, S.box.h*sy, 0,0,cw,ch); saveImage(out.toDataURL("image/png"),"crop_"+Date.now()+".png"); toast(IN_APP?"Saving to gallery…":"Downloading cropped photo…"); }
+    function toUpload(){ S.img=null; input.value=""; editor.classList.add("hidden"); uploadC.classList.remove("hidden"); updateHeader(); }
+    function onResize(){ if(S.img && !editor.classList.contains("hidden")){ const ow=S.dispW, oh=S.dispH; measure(); if(ow&&oh){ const rx=S.dispW/ow, ry=S.dispH/oh; S.box={x:S.box.x*rx,y:S.box.y*ry,w:S.box.w*rx,h:S.box.h*ry}; applyBox(); } } }
+    $("#cr_save").addEventListener("click", exportImg);
+    EDITORS.filter = { mode:()=>S.img?"edit":"upload", export:exportImg, hasImage:()=>!!S.img, toUpload, onResize };
+  })();
+
+})();
+</script>

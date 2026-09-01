@@ -1,0 +1,54 @@
+========================================
+ GOOGLE PLAY STORE — LISTING TEXT
+ (copy–paste ready)
+========================================
+
+APP NAME (max 30 chars):
+Grid Maker
+
+SHORT DESCRIPTION (max 80 chars):
+Split photos into grids, panoramas, collages, square pics & crop — free.
+
+--------------------------------------------------
+FULL DESCRIPTION (paste into "Full description"):
+--------------------------------------------------
+Grid Maker is the all-in-one photo tool to make your Instagram profile look amazing — and everything happens right on your phone, 100% private.
+
+★ GRID MAKER
+Split one photo into a seamless 3x3 (or any size) grid for your Instagram profile. Drag the grid, pick a ratio, and download every tile in the correct posting order.
+
+★ PANORAMA
+Turn a wide photo into multiple swipe slides. When people swipe your post, the full panorama comes together beautifully.
+
+★ SQUARE PIC
+Fit any photo into a perfect square with a stylish blurred background — no cropping needed. Add borders, filters, shadow, text and stickers.
+
+★ COLLAGE
+Combine multiple photos into beautiful layouts. Adjust padding, ratio, background, filters, and add text & stickers.
+
+★ CROP
+Crop from any side or corner, with Free / Square / 4:5 / 16:9 / 9:16 and more. Flip and rotate too.
+
+★ WHY YOU'LL LOVE IT
+• Simple, fast and easy to use
+• Works 100% offline — your photos never leave your phone
+• No login, no sign-up
+• Save straight to your gallery in one tap
+
+Make your feed stand out with Grid Maker!
+
+--------------------------------------------------
+CATEGORY:  Photography
+TAGS/KEYWORDS: grid maker, instagram grid, photo split, panorama, collage, square photo, crop, no crop, blur background
+CONTENT RATING: Everyone
+--------------------------------------------------
+
+GRAPHICS PROVIDED (in this store-assets folder):
+- icon-512.png ............ App icon (512x512)  -> "App icon" field
+- feature-graphic.png ..... 1024x500            -> "Feature graphic" field
+- 01-home.png ............. Home screenshot     -> "Phone screenshots"
+  (ADD MORE: take 3-5 screenshots on your phone of Grid Maker,
+   Square Pic, Collage & Crop in action, then upload them too.)
+
+PRIVACY POLICY:
+- privacy-policy.html -> host it and paste the URL in the Play Console.

@@ -1,5 +1,3 @@
-# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
-
 # dependencies
 node_modules/
 
@@ -9,7 +7,17 @@ dist/
 web-build/
 expo-env.d.ts
 
-# Native
+# Generated from index.html by my-app/build-html.js (npm run sync-html).
+# Never edit or commit it — it is rebuilt on every start/build.
+my-app/htmlContent.js
+
+# generated native folders
+/ios
+/android
+my-app/ios/
+my-app/android/
+
+# Native credentials — never commit these
 .kotlin/
 *.orig.*
 *.jks
@@ -17,25 +25,24 @@ expo-env.d.ts
 *.p12
 *.key
 *.mobileprovision
+*.keystore
 
 # Metro
 .metro-health-check*
 
-# debug
+# debug / logs
 npm-debug.*
 yarn-debug.*
 yarn-error.*
+*.log
 
 # macOS
 .DS_Store
 *.pem
 
 # local env files
+.env
 .env*.local
 
 # typescript
 *.tsbuildinfo
-
-# generated native folders
-/ios
-/android
