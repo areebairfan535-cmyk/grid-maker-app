@@ -135,8 +135,8 @@ Grid App/
 ### Run it
 
 ```bash
-git clone https://github.com/<your-username>/grid-maker.git
-cd grid-maker/my-app
+git clone https://github.com/areebairfan535-cmyk/grid-maker-app.git
+cd grid-maker-app/my-app
 npm install
 npm start
 ```
@@ -166,7 +166,7 @@ Open `index.html` and edit the `CONFIG` block near the top:
 const CONFIG = {
   instagramUser: "yourusername",                  // TODO: your Instagram handle
   youtubeUrl:    "https://youtube.com/@yourchannel", // TODO: your channel
-  feedbackEmail: "you@example.com",
+  feedbackEmail: "areebairfan535@gmail.com",
   playStoreId:   "com.gridmaker.app",
   developerName: "Grid Maker",
   privacyUrl:    "",                              // TODO: add after hosting the policy
