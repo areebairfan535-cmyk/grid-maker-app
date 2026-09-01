@@ -724,12 +724,12 @@
   const $$ = (s, r=document) => [...r.querySelectorAll(s)];
 
   // ---------- Config (put your own details here) ----------
+  // Anything left blank is treated as "not set yet": the matching button shows a
+  // toast instead of opening a dead link.
   const CONFIG = {
-    instagramUser: "yourusername",                 // <-- your Instagram username
-    youtubeUrl:    "https://youtube.com/@yourchannel",
+    instagramUser: "",                              // your Instagram username, without the @
     feedbackEmail: "areebairfan535@gmail.com",
     playStoreId:   "com.gridmaker.app",             // matches the app package id
-    developerName: "Grid Maker",                    // for Play Store "More Apps"
     privacyUrl:    "",                              // your privacy policy link (add after hosting)
     appVersion:    "v1.0"
   };
@@ -817,7 +817,7 @@
   // In the app (WebView) window.open is blocked, so route through the native bridge.
   function nativePost(obj){ if (window.ReactNativeWebView && window.ReactNativeWebView.postMessage) { window.ReactNativeWebView.postMessage(JSON.stringify(obj)); return true; } return false; }
   function openUrl(url){ if(!url){ toast("Link is not set yet"); return; } if(!nativePost({ type:"open", url })) window.open(url, "_blank"); }
-  function openInstagram(){ openUrl("https://instagram.com/" + CONFIG.instagramUser); }
+  function openInstagram(){ if(!CONFIG.instagramUser){ toast("Instagram link is not set yet"); return; } openUrl("https://instagram.com/" + CONFIG.instagramUser); }
   async function shareApp(){
     const text = APP_SHARE_TEXT + " " + APP_STORE_URL;
     if (nativePost({ type:"share", text })) return;

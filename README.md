@@ -164,15 +164,15 @@ Open `index.html` and edit the `CONFIG` block near the top:
 
 ```js
 const CONFIG = {
-  instagramUser: "yourusername",                  // TODO: your Instagram handle
-  youtubeUrl:    "https://youtube.com/@yourchannel", // TODO: your channel
+  instagramUser: "",                              // TODO: your Instagram handle, without the @
   feedbackEmail: "areebairfan535@gmail.com",
   playStoreId:   "com.gridmaker.app",
-  developerName: "Grid Maker",
   privacyUrl:    "",                              // TODO: add after hosting the policy
   appVersion:    "v1.0"
 };
 ```
+
+Any field left blank is treated as *not set yet* — the matching button shows a toast rather than opening a dead link, so shipping with a blank is safe.
 
 Then run `npm run sync-html` so the change reaches the native build.
 
@@ -213,7 +213,7 @@ The full policy is in [privacy-policy.html](privacy-policy.html); host it and pa
 
 ## 🗺️ Roadmap
 
-- [ ] Fill in the real Instagram / YouTube links and hosted privacy-policy URL in `CONFIG`
+- [ ] Fill in the Instagram handle and the hosted privacy-policy URL in `CONFIG`
 - [ ] More collage layouts and a free-form layout editor
 - [ ] Batch export as a ZIP
 - [ ] Undo/redo across every tool (currently Grid and Panorama only)
