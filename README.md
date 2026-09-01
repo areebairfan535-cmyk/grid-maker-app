@@ -103,7 +103,6 @@ Permissions are deliberately minimal: `requestPermissionsAsync(true)` asks only 
 ```
 Grid App/
 ├── index.html                  # ⭐ The entire editor — edit this to change the app
-├── grid-maker-old.html         # Previous single-file version, kept for reference
 ├── privacy-policy.html         # Privacy policy (host this for the Play Store)
 ├── PLAY_STORE_GUIDE.md         # Step-by-step publishing walkthrough
 ├── docs/screenshots/           # Screenshots used in this README
