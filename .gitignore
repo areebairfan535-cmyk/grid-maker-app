@@ -46,3 +46,8 @@ yarn-error.*
 
 # typescript
 *.tsbuildinfo
+
+# local agent config
+.claude/
+CLAUDE.md
+AGENTS.md
